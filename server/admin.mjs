@@ -1,0 +1,402 @@
+// Admin panel API for Ninewall Realty — everything under /api/admin/.
+// Auth: POST /api/admin/login returns a session token; send it as
+// "Authorization: Bearer <token>" on every admin call.
+// Roles: "admin" (owner) can do everything incl. deletes, employees, publish.
+//        "staff" can add/edit content and work leads, but cannot delete,
+//        manage employees or publish.
+import { Router } from "express";
+import multer from "multer";
+import { execFile } from "node:child_process";
+import { existsSync, readdirSync, unlinkSync } from "node:fs";
+import { extname, join, basename } from "node:path";
+import { randomUUID } from "node:crypto";
+import { readJson, writeJson, slugify, uniqueSlug, uploadsDir, rootDir } from "./lib/data.mjs";
+import {
+  getUsers, saveUsers, createUser, publicUser, verifyPassword, hashPassword,
+  createSession, destroySession, requireAuth, requireAdmin,
+} from "./lib/auth.mjs";
+import { syncFrontend } from "./sync.mjs";
+
+export const CITIES = ["yamuna-expressway", "noida", "greater-noida", "ghaziabad", "delhi"];
+export const CITY_NAMES = {
+  "yamuna-expressway": "Yamuna Expressway",
+  noida: "Noida",
+  "greater-noida": "Greater Noida",
+  ghaziabad: "Ghaziabad",
+  delhi: "Delhi",
+};
+const LEAD_STATUSES = ["New", "Contacted", "Site Visit Done", "Closed", "Lost"];
+const DEFAULT_PROJECT_IMAGE = "/images/site/hero.svg";
+
+// ---- login rate limiting: lock an IP after 10 failed logins in 15 minutes
+const loginFails = new Map(); // ip -> {count, firstAt}
+function loginLocked(ip) {
+  const rec = loginFails.get(ip);
+  if (!rec) return false;
+  if (Date.now() - rec.firstAt > 15 * 60 * 1000) { loginFails.delete(ip); return false; }
+  return rec.count >= 10;
+}
+function noteLoginFail(ip) {
+  const rec = loginFails.get(ip) || { count: 0, firstAt: Date.now() };
+  rec.count += 1;
+  loginFails.set(ip, rec);
+}
+
+// Run the frontend sync after a content write; report honestly if it failed.
+function sync(res) {
+  try {
+    syncFrontend();
+    return true;
+  } catch (e) {
+    console.error("[ninewall] frontend sync failed:", e.message);
+    return false;
+  }
+}
+
+const asBodyArray = (body) => {
+  if (Array.isArray(body)) return body;
+  return String(body || "").split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+};
+
+export function registerAdmin(app) {
+  const r = Router();
+
+  // ---------------- auth ----------------
+  r.post("/login", (req, res) => {
+    const ip = req.ip || "unknown";
+    if (loginLocked(ip)) return res.status(429).json({ ok: false, error: "too_many_attempts_try_later" });
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    const user = getUsers().find((u) => u.email === email);
+    if (!user || user.active === false || !verifyPassword(password, user.passwordHash)) {
+      noteLoginFail(ip);
+      return res.status(401).json({ ok: false, error: "invalid_email_or_password" });
+    }
+    loginFails.delete(ip);
+    const token = createSession(user);
+    res.json({ ok: true, token, user: publicUser(user) });
+  });
+
+  r.post("/logout", requireAuth, (req, res) => {
+    destroySession(req.sessionToken);
+    res.json({ ok: true });
+  });
+
+  r.get("/me", requireAuth, (req, res) => res.json({ ok: true, user: publicUser(req.user) }));
+
+  r.post("/change-password", requireAuth, (req, res) => {
+    const { currentPassword = "", newPassword = "" } = req.body || {};
+    if (!verifyPassword(currentPassword, req.user.passwordHash))
+      return res.status(400).json({ ok: false, error: "current_password_wrong" });
+    if (String(newPassword).length < 10)
+      return res.status(400).json({ ok: false, error: "new_password_min_10_chars" });
+    const users = getUsers();
+    const u = users.find((x) => x.id === req.user.id);
+    u.passwordHash = hashPassword(newPassword);
+    saveUsers(users);
+    res.json({ ok: true });
+  });
+
+  // ---------------- stats ----------------
+  r.get("/stats", requireAuth, (req, res) => {
+    const leads = readJson("leads.json", []);
+    const leadsByStatus = {};
+    for (const s of LEAD_STATUSES) leadsByStatus[s] = 0;
+    for (const l of leads) leadsByStatus[l.status || "New"] = (leadsByStatus[l.status || "New"] || 0) + 1;
+    const recentLeads = [...leads].sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt))).slice(0, 10);
+    res.json({
+      ok: true,
+      projects: readJson("projects.json", []).length,
+      blogs: readJson("blogs.json", []).length,
+      news: readJson("news.json", []).length,
+      events: readJson("events.json", []).length,
+      leads: { total: leads.length, byStatus: leadsByStatus },
+      recentLeads,
+    });
+  });
+
+  // ---------------- projects CRUD ----------------
+  const readProjects = () => readJson("projects.json", []);
+  function projectFromBody(body, existing = null) {
+    const p = { ...(existing || {}) };
+    const str = (k) => (body[k] !== undefined ? String(body[k]).trim() : p[k]);
+    p.name = str("name");
+    p.builder = str("builder");
+    p.city = str("city");
+    p.area = body.area !== undefined ? String(body.area).trim() : p.area || p.location || "";
+    p.location = str("location");
+    p.type = str("type") || "Residential";
+    p.status = str("status") || "Upcoming";
+    p.config = str("config") || "";
+    p.price = str("price") || "Price on Request";
+    p.rera = body.rera !== undefined ? (String(body.rera).trim() || null) : p.rera ?? null;
+    p.verified = body.verified !== undefined ? !!body.verified : !!p.verified;
+    p.gallery = Array.isArray(body.gallery) ? body.gallery.filter(Boolean) : p.gallery || [];
+    p.image = str("image") || DEFAULT_PROJECT_IMAGE;
+    p.imageRepresentative = body.imageRepresentative !== undefined ? !!body.imageRepresentative : !!p.imageRepresentative;
+    p.cityName = CITY_NAMES[p.city] || p.cityName || "";
+    if (!p.area) p.area = p.location;
+    return p;
+  }
+  function validateProject(p) {
+    if (!p.name) return "name_required";
+    if (!p.builder) return "builder_required";
+    if (!CITIES.includes(p.city)) return "city_must_be_one_of_the_5_areas";
+    if (!p.location) return "location_required";
+    return null;
+  }
+
+  r.get("/projects", requireAuth, (req, res) => {
+    const projects = readProjects();
+    res.json({ ok: true, count: projects.length, projects });
+  });
+
+  r.post("/projects", requireAuth, (req, res) => {
+    const projects = readProjects();
+    const p = projectFromBody(req.body || {});
+    const err = validateProject(p);
+    if (err) return res.status(400).json({ ok: false, error: err });
+    p.slug = uniqueSlug(req.body.slug || p.name, projects);
+    projects.push(p);
+    writeJson("projects.json", projects);
+    res.status(201).json({ ok: true, project: p, synced: sync(res) });
+  });
+
+  r.put("/projects/:slug", requireAuth, (req, res) => {
+    const projects = readProjects();
+    const i = projects.findIndex((x) => x.slug === req.params.slug);
+    if (i < 0) return res.status(404).json({ ok: false, error: "project_not_found" });
+    const p = projectFromBody(req.body || {}, projects[i]);
+    const err = validateProject(p);
+    if (err) return res.status(400).json({ ok: false, error: err });
+    p.slug = projects[i].slug; // slug never changes on edit (URLs/SEO stay stable)
+    projects[i] = p;
+    writeJson("projects.json", projects);
+    res.json({ ok: true, project: p, synced: sync(res) });
+  });
+
+  r.delete("/projects/:slug", requireAuth, requireAdmin, (req, res) => {
+    const projects = readProjects();
+    const next = projects.filter((x) => x.slug !== req.params.slug);
+    if (next.length === projects.length) return res.status(404).json({ ok: false, error: "project_not_found" });
+    writeJson("projects.json", next);
+    res.json({ ok: true, synced: sync(res) });
+  });
+
+  // ---------------- blogs / news / events CRUD ----------------
+  function contentCrud(kind, file, extraFields) {
+    const read = () => readJson(file, []);
+    r.get(`/${kind}`, requireAuth, (req, res) => {
+      const items = read();
+      res.json({ ok: true, count: items.length, items });
+    });
+    r.post(`/${kind}`, requireAuth, (req, res) => {
+      const items = read();
+      const b = req.body || {};
+      if (!String(b.title || "").trim()) return res.status(400).json({ ok: false, error: "title_required" });
+      const item = {
+        slug: uniqueSlug(b.slug || b.title, items),
+        title: String(b.title).trim(),
+        date: b.date ? String(b.date).trim() : null,
+        excerpt: String(b.excerpt || "").trim(),
+      };
+      for (const f of extraFields) item[f] = b[f] !== undefined ? b[f] : undefined;
+      if (item.body !== undefined) item.body = asBodyArray(item.body);
+      if (item.coverImage === undefined) delete item.coverImage;
+      items.push(item);
+      writeJson(file, items);
+      res.status(201).json({ ok: true, item, synced: sync(res) });
+    });
+    r.put(`/${kind}/:slug`, requireAuth, (req, res) => {
+      const items = read();
+      const i = items.findIndex((x) => x.slug === req.params.slug);
+      if (i < 0) return res.status(404).json({ ok: false, error: "not_found" });
+      const b = req.body || {};
+      if (b.title !== undefined && !String(b.title).trim()) return res.status(400).json({ ok: false, error: "title_required" });
+      const item = { ...items[i] };
+      if (b.title !== undefined) item.title = String(b.title).trim();
+      if (b.date !== undefined) item.date = b.date ? String(b.date).trim() : null;
+      if (b.excerpt !== undefined) item.excerpt = String(b.excerpt).trim();
+      for (const f of extraFields) if (b[f] !== undefined) item[f] = f === "body" ? asBodyArray(b[f]) : b[f];
+      items[i] = item;
+      writeJson(file, items);
+      res.json({ ok: true, item, synced: sync(res) });
+    });
+    r.delete(`/${kind}/:slug`, requireAuth, requireAdmin, (req, res) => {
+      const items = read();
+      const next = items.filter((x) => x.slug !== req.params.slug);
+      if (next.length === items.length) return res.status(404).json({ ok: false, error: "not_found" });
+      writeJson(file, next);
+      res.json({ ok: true, synced: sync(res) });
+    });
+  }
+  contentCrud("blogs", "blogs.json", ["body", "coverImage"]);
+  contentCrud("news", "news.json", ["body", "coverImage"]);
+  contentCrud("events", "events.json", ["location", "coverImage"]);
+
+  // ---------------- image upload / library ----------------
+  const storage = multer.diskStorage({
+    destination: uploadsDir,
+    filename: (req, file, cb) => {
+      const ext = extname(file.originalname).toLowerCase();
+      cb(null, `img-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
+    },
+  });
+  const upload = multer({
+    storage,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+      const okTypes = ["image/jpeg", "image/png", "image/webp"];
+      const okExts = [".jpg", ".jpeg", ".png", ".webp"];
+      if (okTypes.includes(file.mimetype) && okExts.includes(extname(file.originalname).toLowerCase())) return cb(null, true);
+      cb(new Error("only_jpg_png_webp_images_allowed"));
+    },
+  });
+
+  r.post("/upload", requireAuth, (req, res) => {
+    upload.single("image")(req, res, (err) => {
+      if (err) {
+        const msg = err.code === "LIMIT_FILE_SIZE" ? "image_too_large_max_5mb" : err.message;
+        return res.status(400).json({ ok: false, error: msg });
+      }
+      if (!req.file) return res.status(400).json({ ok: false, error: "no_image_file_sent" });
+      res.status(201).json({ ok: true, url: `/uploads/${req.file.filename}`, name: req.file.filename, size: req.file.size });
+    });
+  });
+
+  r.get("/images", requireAuth, (req, res) => {
+    const names = existsSync(uploadsDir)
+      ? readdirSync(uploadsDir).filter((n) => /\.(jpe?g|png|webp)$/i.test(n)).sort().reverse()
+      : [];
+    res.json({ ok: true, images: names.map((name) => ({ name, url: `/uploads/${name}` })) });
+  });
+
+  r.delete("/images/:name", requireAuth, requireAdmin, (req, res) => {
+    const name = basename(req.params.name);
+    const p = join(uploadsDir, name);
+    if (!existsSync(p)) return res.status(404).json({ ok: false, error: "image_not_found" });
+    unlinkSync(p);
+    res.json({ ok: true });
+  });
+
+  // ---------------- leads ----------------
+  const readLeads = () => readJson("leads.json", []).map((l) => ({ status: "New", notes: "", assignedTo: "", ...l }));
+
+  r.get("/leads", requireAuth, (req, res) => {
+    const { search = "", status = "", project = "" } = req.query;
+    let out = readLeads();
+    if (status) out = out.filter((l) => (l.status || "New") === status);
+    if (project) out = out.filter((l) => String(l.project || "").toLowerCase().includes(String(project).toLowerCase()));
+    if (search) {
+      const q = String(search).toLowerCase();
+      out = out.filter((l) => `${l.name} ${l.phone} ${l.email} ${l.message}`.toLowerCase().includes(q));
+    }
+    out.sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)));
+    res.json({ ok: true, count: out.length, leads: out });
+  });
+
+  r.patch("/leads/:id", requireAuth, (req, res) => {
+    const leads = readLeads();
+    const l = leads.find((x) => x.id === req.params.id);
+    if (!l) return res.status(404).json({ ok: false, error: "lead_not_found" });
+    const b = req.body || {};
+    if (b.status !== undefined) {
+      if (!LEAD_STATUSES.includes(b.status)) return res.status(400).json({ ok: false, error: "invalid_status" });
+      l.status = b.status;
+    }
+    if (b.notes !== undefined) l.notes = String(b.notes);
+    if (b.assignedTo !== undefined) l.assignedTo = String(b.assignedTo);
+    writeJson("leads.json", leads);
+    res.json({ ok: true, lead: l });
+  });
+
+  r.delete("/leads/:id", requireAuth, requireAdmin, (req, res) => {
+    const leads = readLeads();
+    const next = leads.filter((x) => x.id !== req.params.id);
+    if (next.length === leads.length) return res.status(404).json({ ok: false, error: "lead_not_found" });
+    writeJson("leads.json", next);
+    res.json({ ok: true });
+  });
+
+  const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  r.get("/leads/export.csv", requireAuth, (req, res) => {
+    const leads = readLeads().sort((a, b) => String(a.receivedAt).localeCompare(String(b.receivedAt)));
+    const header = ["id", "receivedAt", "name", "phone", "email", "project", "message", "sourcePage", "status", "notes", "assignedTo"];
+    const rows = leads.map((l) => header.map((h) => csvCell(l[h])).join(","));
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", "attachment; filename=ninewall-leads.csv");
+    res.send([header.join(","), ...rows].join("\n") + "\n");
+  });
+
+  // ---------------- employees (admin only) ----------------
+  r.get("/employees", requireAuth, requireAdmin, (req, res) => {
+    res.json({ ok: true, employees: getUsers().map(publicUser) });
+  });
+
+  r.post("/employees", requireAuth, requireAdmin, (req, res) => {
+    const { name = "", email = "", password = "", role = "staff" } = req.body || {};
+    const em = String(email).trim().toLowerCase();
+    if (!String(name).trim()) return res.status(400).json({ ok: false, error: "name_required" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return res.status(400).json({ ok: false, error: "valid_email_required" });
+    if (String(password).length < 10) return res.status(400).json({ ok: false, error: "password_min_10_chars" });
+    if (!["admin", "staff"].includes(role)) return res.status(400).json({ ok: false, error: "invalid_role" });
+    if (getUsers().some((u) => u.email === em)) return res.status(409).json({ ok: false, error: "email_already_exists" });
+    const user = createUser({ name, email: em, password, role });
+    res.status(201).json({ ok: true, employee: publicUser(user) });
+  });
+
+  r.patch("/employees/:id", requireAuth, requireAdmin, (req, res) => {
+    const users = getUsers();
+    const u = users.find((x) => x.id === req.params.id);
+    if (!u) return res.status(404).json({ ok: false, error: "employee_not_found" });
+    const b = req.body || {};
+    if (b.name !== undefined && String(b.name).trim()) u.name = String(b.name).trim();
+    if (b.role !== undefined && ["admin", "staff"].includes(b.role)) {
+      if (u.role === "admin" && b.role !== "admin" && users.filter((x) => x.role === "admin" && x.active !== false).length <= 1)
+        return res.status(400).json({ ok: false, error: "cannot_demote_last_admin" });
+      u.role = b.role;
+    }
+    if (b.active !== undefined) {
+      if (b.active === false && u.id === req.user.id) return res.status(400).json({ ok: false, error: "cannot_deactivate_self" });
+      if (b.active === false && u.role === "admin" && users.filter((x) => x.role === "admin" && x.active !== false).length <= 1)
+        return res.status(400).json({ ok: false, error: "cannot_deactivate_last_admin" });
+      u.active = !!b.active;
+    }
+    if (b.password !== undefined) {
+      if (String(b.password).length < 10) return res.status(400).json({ ok: false, error: "password_min_10_chars" });
+      u.passwordHash = hashPassword(b.password);
+    }
+    saveUsers(users);
+    res.json({ ok: true, employee: publicUser(u) });
+  });
+
+  r.delete("/employees/:id", requireAuth, requireAdmin, (req, res) => {
+    const users = getUsers();
+    const u = users.find((x) => x.id === req.params.id);
+    if (!u) return res.status(404).json({ ok: false, error: "employee_not_found" });
+    if (u.id === req.user.id) return res.status(400).json({ ok: false, error: "cannot_delete_self" });
+    if (u.role === "admin" && users.filter((x) => x.role === "admin").length <= 1)
+      return res.status(400).json({ ok: false, error: "cannot_delete_last_admin" });
+    saveUsers(users.filter((x) => x.id !== u.id));
+    res.json({ ok: true });
+  });
+
+  // ---------------- publish (admin only) ----------------
+  let publishing = false;
+  r.post("/publish", requireAuth, requireAdmin, (req, res) => {
+    if (publishing) return res.status(409).json({ ok: false, error: "publish_already_running" });
+    publishing = true;
+    // Rebuilds the prerendered public site from the synced src/data.
+    // On hosts without build tools or a writable filesystem this will fail —
+    // the error is returned honestly; then build from the repo instead.
+    execFile("npm", ["run", "build"], { cwd: rootDir, timeout: 10 * 60 * 1000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+      publishing = false;
+      const out = `${stdout || ""}\n${stderr || ""}`.split("\n").filter(Boolean);
+      const log = out.slice(-40).join("\n");
+      if (err) return res.status(500).json({ ok: false, error: "build_failed", log });
+      res.json({ ok: true, log });
+    });
+  });
+
+  app.use("/api/admin", r);
+}

@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+server/node_modules
+server/admin-dist
+admin/node_modules
+# Runtime data with personal details / credentials — never commit real contents.
+# (Empty starter copies live in the zip; on the server these files are the live data.)
+server/data/leads.json
+server/data/users.json
+server/data/sessions.json
+# Uploaded images are runtime content on the server, not source.
+server/uploads/*
+!server/uploads/.gitkeep
+.env

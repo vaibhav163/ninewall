@@ -1,0 +1,1 @@
+{"dependencies":{"cors":"^2.8.5","express":"^4.21.2","multer":"^1.4.5-lts.1"},"name":"ninewall-realty-server","private":true,"scripts":{"create-admin":"node create-admin.mjs","start":"node index.js","sync":"node sync-to-frontend.mjs"},"type":"module","version":"1.0.0"}
