@@ -12,6 +12,7 @@ export default function ProjectsPage() {
   const [params, setParams] = useSearchParams();
   const [shortlist, setShortlist] = useState([]);
   const [compare, setCompare] = useState([]);
+  const [sort, setSort] = useState("featured");
   const q = params.get("q") || "";
   const city = params.get("city") || "";
   const status = params.get("status") || "";
@@ -40,6 +41,12 @@ export default function ProjectsPage() {
       }),
     [q, city, status, type, builder]
   );
+  const sorted = useMemo(() => {
+    const out = [...results];
+    if (sort === "name-az") out.sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === "name-za") out.sort((a, b) => b.name.localeCompare(a.name));
+    return out;
+  }, [results, sort]);
   const toggle = (list, setList, slug, label) => {
     if (list.includes(slug)) setList(list.filter((s) => s !== slug));
     else {
@@ -54,11 +61,13 @@ export default function ProjectsPage() {
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link to="/">Home</Link> / <span>Projects</span>
       </nav>
-      <h1>All Projects</h1>
+      <h1>All Projects ({PROJECTS.length} Projects Found)</h1>
       <p>
-        {PROJECTS.length} projects across Yamuna Expressway, Noida, Greater Noida, Ghaziabad and Delhi. Prices shown exactly as
+        Projects across Yamuna Expressway, Noida, Greater Noida, Ghaziabad and Delhi. Prices shown exactly as
         published by developers where available — otherwise Price on Request.
       </p>
+      <div className="listing-layout">
+      <aside className="listing-side">
       <div className="filterrow">
         <label>
           Search
@@ -103,9 +112,21 @@ export default function ProjectsPage() {
           </select>
         </label>
       </div>
-      <p className="small">
-        {results.length} project(s) found · Shortlisted: {shortlist.length} · Compare: {compare.length}
-      </p>
+      </aside>
+      <div className="listing-main">
+      <div className="sortbar">
+        <p className="small">
+          {results.length} project(s) found · Shortlisted: {shortlist.length} · Compare: {compare.length}
+        </p>
+        <label className="sortsel">
+          Sort by
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="featured">Featured</option>
+            <option value="name-az">Name A–Z</option>
+            <option value="name-za">Name Z–A</option>
+          </select>
+        </label>
+      </div>
       {results.length === 0 ? (
         <div className="empty-state">
           <h3>No projects match these filters</h3>
@@ -120,7 +141,7 @@ export default function ProjectsPage() {
         </div>
       ) : (
         <div className="cards">
-          {results.map((p) => (
+          {sorted.map((p) => (
             <div key={p.slug} className="card-wrap">
               <ProjectCard p={p} onEnquire={(proj) => enquireProject(proj.slug)} />
               <div className="card-tools">
@@ -169,6 +190,8 @@ export default function ProjectsPage() {
           </table>
         </div>
       )}
+      </div>
+      </div>
     </section>
   );
 }

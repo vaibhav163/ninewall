@@ -4,6 +4,7 @@ import { PROJECTS } from "../data/projects.js";
 import { CITIES } from "../data/content.js";
 import ProjectCard from "../components/ProjectCard.jsx";
 import EnquiryForm from "../components/EnquiryForm.jsx";
+import { EmiCalculator } from "./HomePage.jsx";
 import { enquireProject } from "../components/Layout.jsx";
 import { SITE } from "../config.js";
 import { track } from "../lib/lead.js";
@@ -153,6 +154,11 @@ export default function ProjectPage({ p }) {
     <>
       <section className="proj-hero">
         <img src={p.image} alt={`${p.name} — ${p.imageRepresentative ? "representative photo" : "project photo"}`} height="340" />
+        <div className="proj-thumbs" aria-hidden="true">
+          {gallery.slice(0, 4).map((g, i) => (
+            <img key={i} src={g.src} alt="" loading="lazy" height="90" />
+          ))}
+        </div>
         <div className="proj-hero-text">
           <nav className="breadcrumbs" aria-label="Breadcrumb">
             <Link to="/">Home</Link> / <Link to="/projects">Projects</Link> /{" "}
@@ -167,30 +173,32 @@ export default function ProjectPage({ p }) {
           {p.imageRepresentative && <p className="small">Photo: representative imagery of similar developments.</p>}
         </div>
       </section>
+            <section className="section titlebar-wrap">
+        <div className="titlebar">
+          <div className="titlebar-price">
+            <span>Price</span>
+            <b>{p.price}</b>
+          </div>
+          <div className="titlebar-item">
+            <span>RERA</span>
+            <b>{p.rera || "Verify on UP RERA portal"}</b>
+          </div>
+          <div className="titlebar-item">
+            <span>Status</span>
+            <b>{p.status}</b>
+          </div>
+          <div className="titlebar-item">
+            <span>Configuration</span>
+            <b>{p.config || "On Request"}</b>
+          </div>
+          <button className="btn btn-navy" type="button" onClick={() => enquireProject(p.slug)}>
+            Contact →
+          </button>
+        </div>
+      </section>
       <section className="section proj-grid">
         <div className="proj-main">
-          <h2>About {p.name}</h2>
-          <p>{overview}</p>
-          {city && (
-            <p>
-              {p.cityName} — {city.tagline.charAt(0).toLowerCase() + city.tagline.slice(1)}. {city.desc}
-            </p>
-          )}
-          <p>
-            If you are considering {p.name}, our desk can arrange a site visit, share the current price list on a call,
-            and walk you through the RERA record and payment terms before you decide — no obligation to book.
-          </p>
-          <h2>Highlights</h2>
-          <ul>
-            <li>
-              {p.type} project by {p.builder} at {p.location}
-            </li>
-            <li>Status: {p.status}</li>
-            {p.config && <li>Configuration: {p.config}</li>}
-            <li>Price: {p.price}</li>
-            <li>{p.rera ? `RERA: ${p.rera}` : "RERA: verify on the official UP RERA portal before booking"}</li>
-          </ul>
-          <h2>Project Information</h2>
+          <h2>Overview — Project Information</h2>
           <table className="info-table">
             <tbody>
               <tr>
@@ -231,16 +239,26 @@ export default function ProjectPage({ p }) {
               </tr>
             </tbody>
           </table>
-          <h2>Features &amp; Amenities</h2>
-          <p className="small">
-            Indicative — amenities vary by project; please confirm with the developer during your site visit.
+          <h2>About {p.name}</h2>
+          <p>{overview}</p>
+          {city && (
+            <p>
+              {p.cityName} — {city.tagline.charAt(0).toLowerCase() + city.tagline.slice(1)}. {city.desc}
+            </p>
+          )}
+          <p>
+            If you are considering {p.name}, our desk can arrange a site visit, share the current price list on a call,
+            and walk you through the RERA record and payment terms before you decide — no obligation to book.
           </p>
-          <ul className="amenity-grid">
-            {amenities.map((a) => (
-              <li key={a}>
-                <span aria-hidden="true">✓</span> {a}
-              </li>
-            ))}
+          <h2>Highlights</h2>
+          <ul>
+            <li>
+              {p.type} project by {p.builder} at {p.location}
+            </li>
+            <li>Status: {p.status}</li>
+            {p.config && <li>Configuration: {p.config}</li>}
+            <li>Price: {p.price}</li>
+            <li>{p.rera ? `RERA: ${p.rera}` : "RERA: verify on the official UP RERA portal before booking"}</li>
           </ul>
           <h2>Gallery</h2>
           <div className="gallery">
@@ -260,6 +278,24 @@ export default function ProjectPage({ p }) {
               the area. For actual project photos, ask our desk on a call or during your site visit.
             </p>
           )}
+          <h2>Features &amp; Amenities</h2>
+          <p className="small">
+            Indicative — amenities vary by project; please confirm with the developer during your site visit.
+          </p>
+          <ul className="amenity-grid">
+            {amenities.map((a) => (
+              <li key={a}>
+                <span aria-hidden="true">✓</span> {a}
+              </li>
+            ))}
+          </ul>
+          <h2>Price &amp; Payment Plans</h2>
+          <p>
+            {p.price === "Price on Request"
+              ? `The developer has not published a price for ${p.name} that we can quote here, so this page honestly shows Price on Request. Call or WhatsApp us on ${SITE.phoneDisplay} and our desk will share the current price list, payment plan and availability on a call — no invented numbers.`
+              : `${p.name} is published by the developer from ${p.price}. Final pricing, floor-wise charges, payment plans and availability change from time to time and are confirmed by our desk on enquiry.`}
+          </p>
+          <p>Planning a home loan for this project? Use the EMI calculator on this page to estimate your monthly payment before you book.</p>
           <h2>Location Advantages</h2>
           <p>
             {p.name} is located at {p.location}, within our {p.cityName} coverage area. What generally works in favour
@@ -289,6 +325,9 @@ export default function ProjectPage({ p }) {
           <div className="sticky-form">
             <h3>Enquire about {p.name}</h3>
             <EnquiryForm project={p.name} />
+          </div>
+          <div className="side-emi">
+            <EmiCalculator />
           </div>
         </aside>
       </section>

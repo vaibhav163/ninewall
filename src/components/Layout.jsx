@@ -88,17 +88,20 @@ export default function Layout({ children, popupProject = null }) {
       window.removeEventListener("nw-toast", toastHandler);
     };
   }, []);
-  const latest = PROJECTS.filter((p) => p.status === "New Launch").slice(0, 3);
   return (
     <>
       <div className="top-banner">
-        <span>Latest &amp; Upcoming Projects:</span>{" "}
-        {latest.map((p, i) => (
-          <React.Fragment key={p.slug}>
-            <Link to={`/projects/${p.slug}`}>{p.name}</Link>
-            {i < latest.length - 1 ? " · " : ""}
-          </React.Fragment>
-        ))}
+        <div className="topbar-inner">
+          <p className="topbar-latest">
+            <span>RERA-Checked Projects</span> · Honest Prices · Yamuna Expressway Specialists
+          </p>
+          <p className="topbar-contact">
+            <span className="topbar-areas">Yamuna Expressway · Noida · Greater Noida · Ghaziabad · Delhi</span>
+            <a href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "topbar" })}>
+              ☎ {SITE.phoneDisplay}
+            </a>
+          </p>
+        </div>
       </div>
       <header className="site-header">
         <Link className="brand" to="/">
@@ -122,12 +125,19 @@ export default function Layout({ children, popupProject = null }) {
           <Link to="/contact">Contact</Link>
         </nav>
         <a
-          className="btn btn-blue header-call"
+          className="btn btn-ghost-light header-call"
           href={`tel:+${SITE.phoneIntl}`}
           onClick={() => track("click_call", { location: "header" })}
         >
-          Call {SITE.phoneDisplay}
+          ☎ {SITE.phoneDisplay}
         </a>
+        <button
+          className="btn btn-gold header-enquire"
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("nw-enquire", { detail: PROJECTS[0].slug }))}
+        >
+          Enquire Now
+        </button>
       </header>
       <main>{children}</main>
       <footer className="site-footer">
@@ -195,31 +205,33 @@ export default function Layout({ children, popupProject = null }) {
               </a>
             </div>
           </div>
-          <nav aria-label="Explore">
-            <b>Explore</b>
+          <nav aria-label="Quick links">
+            <b>Quick Links</b>
             <ul>
               <li><Link to="/">Home</Link></li>
               <li><Link to="/projects">All Projects</Link></li>
               <li><Link to="/builders">Builders We Work With</Link></li>
               <li><Link to="/about">About Us</Link></li>
+              <li><Link to="/news">News</Link></li>
+              <li><Link to="/blogs">Blogs</Link></li>
+              <li><Link to="/events">Upcoming Events</Link></li>
               <li><Link to="/contact">Contact</Link></li>
+              <li><Link to="/privacy-policy">Privacy Policy</Link></li>
+              <li>
+                <a href="/admin">Admin Login</a>
+              </li>
             </ul>
           </nav>
-          <nav aria-label="Areas">
-            <b>Areas</b>
+          <nav aria-label="Top areas">
+            <b>Top Areas</b>
             <ul>
               {CITIES.map((c) => (
                 <li key={c.slug}>
-                  <Link to={`/areas/${c.slug}`}>{c.name}</Link>
+                  <Link to={`/areas/${c.slug}`}>Projects in {c.name}</Link>
                 </li>
               ))}
-            </ul>
-          </nav>
-          <nav aria-label="Popular projects">
-            <b>Popular Projects</b>
-            <ul>
               {PROJECTS.filter((p) => p.city === "yamuna-expressway")
-                .slice(0, 6)
+                .slice(0, 3)
                 .map((p) => (
                   <li key={p.slug}>
                     <Link to={`/projects/${p.slug}`}>{p.name}</Link>
@@ -227,16 +239,27 @@ export default function Layout({ children, popupProject = null }) {
                 ))}
             </ul>
           </nav>
-          <nav aria-label="Company and resources">
-            <b>Company &amp; Resources</b>
+          <nav aria-label="Contact us">
+            <b>Contact Us</b>
             <ul>
-              <li><Link to="/news">News</Link></li>
-              <li><Link to="/blogs">Blogs</Link></li>
-              <li><Link to="/events">Upcoming Events</Link></li>
-              <li><Link to="/privacy-policy">Privacy Policy</Link></li>
               <li>
-                <a href="/admin">Admin Login</a>
+                Call:{" "}
+                <a href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "footer-contact" })}>
+                  {SITE.phoneDisplay}
+                </a>
               </li>
+              <li>
+                <a
+                  href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am interested in a project. Please share details.")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => track("click_whatsapp", { location: "footer-contact" })}
+                >
+                  Chat on WhatsApp
+                </a>
+              </li>
+              <li>Main team: Yamuna Expressway corridor</li>
+              <li>Open all days — call or WhatsApp any time</li>
             </ul>
           </nav>
         </div>
@@ -264,6 +287,18 @@ export default function Layout({ children, popupProject = null }) {
           WhatsApp
         </a>
       </div>
+      <a
+        className="wa-float"
+        href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am interested in a project. Please share details.")}`}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Chat with Ninewall Realty on WhatsApp"
+        onClick={() => track("click_whatsapp", { location: "float" })}
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.2L2 22l4.9-1.6A10 10 0 1 0 12.04 2Zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.2-3.9-.8-3.3-1.3-5.4-4.7-5.6-4.9-.1-.2-1.3-1.8-1.3-3.4 0-1.6.8-2.4 1.1-2.7.3-.3.7-.4.9-.4h.7c.2 0 .5 0 .8.6l1 2.3c.1.2.1.4 0 .6l-.5.7-.5.6c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.7.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z" />
+        </svg>
+      </a>
       <LeadPopup project={popupProject} />
       <ChatBot />
       <EnquiryModal project={modal} onClose={() => setModal(null)} />
