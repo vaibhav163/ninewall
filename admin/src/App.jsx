@@ -519,7 +519,7 @@ function Publish() {
   const run = async () => {
     if (!window.confirm("Publish now? This rebuilds the public website with all saved projects, blogs, news and events. It can take a few minutes.")) return;
     setBusy(true); setResult(null);
-    try { const d = await api("/publish", { method: "POST", body: {} }); setResult({ ok: true, log: d.log }); }
+    try { const d = await api("/publish", { method: "POST", body: {} }); setResult({ ok: true, log: d.log, sync: d.sync }); }
     catch (e) { setResult({ ok: false, log: e.message }); }
     setBusy(false);
   };
@@ -530,7 +530,9 @@ function Publish() {
         <b>How it works:</b> everything your team saves in this panel (projects, blogs, news, events) is stored
         immediately and is visible in the system — but the public, Google-ready pages are pre-built pages.
         Pressing <b>Publish</b> rebuilds those public pages with the latest content. Until you publish, the public
-        website keeps showing the previous version.
+        website keeps showing the previous version. If the owner has set up <b>GitHub sync</b> (see the Admin Panel
+        Guide), Publish also saves the latest content into the website code repository, so a server restart or
+        redeploy can never roll your content back. Leads are never copied to GitHub — they stay private.
       </div>
       <div className="note">
         <b>On some hosting plans</b> the server cannot rebuild the site itself. If Publish shows an error here,
@@ -540,7 +542,13 @@ function Publish() {
       <p><button className="btn btn-rust" onClick={run} disabled={busy} style={{ fontSize: "1.1rem", padding: "14px 28px" }}>
         {busy ? "Publishing… please wait (can take a few minutes)" : "🚀 Publish Latest Content"}</button></p>
       {result && (result.ok
-        ? <><div className="okmsg">Published successfully. The public website now shows the latest content.</div><pre className="log">{result.log}</pre></>
+        ? <><div className="okmsg">Published successfully. The public website now shows the latest content.</div>
+          {result.sync && (result.sync.status === "synced"
+            ? <div className="okmsg">☁️ GitHub sync: the latest content was also saved to the code repository (commit {result.sync.commit}, {result.sync.files} files).</div>
+            : result.sync.status === "skipped"
+              ? <div className="note">☁️ GitHub sync skipped: no GitHub token is set on the server, so this content was not copied to the code repository. The owner can set it up once — see the Admin Panel Guide.</div>
+              : <div className="error">☁️ GitHub sync failed: {result.sync.error} — your content is safe in this panel and live on the website, but it was not copied to the code repository.</div>)}
+          <pre className="log">{result.log}</pre></>
         : <><div className="error">Publish failed: {result.log}</div></>)}
     </div>
   );

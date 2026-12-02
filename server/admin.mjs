@@ -16,6 +16,7 @@ import {
   createSession, destroySession, requireAuth, requireAdmin,
 } from "./lib/auth.mjs";
 import { syncFrontend } from "./sync.mjs";
+import { syncToGitHub } from "./github-sync.mjs";
 
 export const CITIES = ["yamuna-expressway", "noida", "greater-noida", "ghaziabad", "delhi"];
 export const CITY_NAMES = {
@@ -389,12 +390,19 @@ export function registerAdmin(app) {
     // Rebuilds the prerendered public site from the synced src/data.
     // On hosts without build tools or a writable filesystem this will fail —
     // the error is returned honestly; then build from the repo instead.
-    execFile("npm", ["run", "build"], { cwd: rootDir, timeout: 10 * 60 * 1000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile("npm", ["run", "build"], { cwd: rootDir, timeout: 10 * 60 * 1000, maxBuffer: 16 * 1024 * 1024 }, async (err, stdout, stderr) => {
       publishing = false;
       const out = `${stdout || ""}\n${stderr || ""}`.split("\n").filter(Boolean);
       const log = out.slice(-40).join("\n");
       if (err) return res.status(500).json({ ok: false, error: "build_failed", log });
-      res.json({ ok: true, log });
+      // Rebuild succeeded — also copy the latest content into the GitHub
+      // repo (if GITHUB_TOKEN is set) so a host restart/redeploy can never
+      // roll panel content back. A sync failure never fails the publish;
+      // it is reported in the response and shown on the Publish page.
+      // Leads/users/sessions are never synced (see github-sync.mjs).
+      const sync = await syncToGitHub().catch((e) => ({ status: "failed", error: String(e && e.message || e) }));
+      if (sync.status === "failed") console.error("[ninewall] GitHub sync failed:", sync.error);
+      res.json({ ok: true, log, sync });
     });
   });
 
