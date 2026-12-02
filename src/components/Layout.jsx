@@ -72,6 +72,15 @@ function CookieConsent() {
 export default function Layout({ children, popupProject = null }) {
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   useEffect(() => {
     const handler = (e) => {
       const p = PROJECTS.find((x) => x.slug === e.detail);
@@ -104,7 +113,7 @@ export default function Layout({ children, popupProject = null }) {
         </div>
       </div>
       <header className="site-header">
-        <Link className="brand" to="/">
+        <Link className="brand" to="/" onClick={() => setMenuOpen(false)}>
           <span className="brand-badge">
             <img src={SITE.images.logo} alt="Ninewall Realty Limited logo" height="44" />
           </span>
@@ -113,16 +122,16 @@ export default function Layout({ children, popupProject = null }) {
             <small>Private Limited</small>
           </span>
         </Link>
-        <nav className="main-nav" aria-label="Main">
-          <Link to="/projects">Projects</Link>
-          <Link to="/areas/yamuna-expressway">Yamuna Expressway</Link>
-          <Link to="/areas/greater-noida">Greater Noida</Link>
-          <Link to="/areas/ghaziabad">Ghaziabad</Link>
-          <Link to="/builders">Builders</Link>
-          <Link to="/news">News</Link>
-          <Link to="/blogs">Blogs</Link>
-          <Link to="/events">Events</Link>
-          <Link to="/contact">Contact</Link>
+        <nav className={`main-nav${menuOpen ? " open" : ""}`} aria-label="Main">
+          <Link to="/projects" onClick={() => setMenuOpen(false)}>Projects</Link>
+          <Link to="/areas/yamuna-expressway" onClick={() => setMenuOpen(false)}>Yamuna Expressway</Link>
+          <Link to="/areas/greater-noida" onClick={() => setMenuOpen(false)}>Greater Noida</Link>
+          <Link to="/areas/ghaziabad" onClick={() => setMenuOpen(false)}>Ghaziabad</Link>
+          <Link to="/builders" onClick={() => setMenuOpen(false)}>Builders</Link>
+          <Link to="/news" onClick={() => setMenuOpen(false)}>News</Link>
+          <Link to="/blogs" onClick={() => setMenuOpen(false)}>Blogs</Link>
+          <Link to="/events" onClick={() => setMenuOpen(false)}>Events</Link>
+          <Link to="/contact" onClick={() => setMenuOpen(false)}>Contact</Link>
         </nav>
         <a
           className="btn btn-ghost-light header-call"
@@ -138,7 +147,17 @@ export default function Layout({ children, popupProject = null }) {
         >
           Enquire Now
         </button>
+        <button
+          className="nav-toggle"
+          type="button"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
       </header>
+      {menuOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setMenuOpen(false)} />}
       <main>{children}</main>
       <footer className="site-footer">
         <div className="footer-cta">

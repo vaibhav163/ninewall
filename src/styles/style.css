@@ -87,6 +87,8 @@ h2 { font-size: 1.8rem; font-weight: 800; }
 .main-nav a:hover { color: var(--green-bright); text-decoration: none; }
 .header-enquire { padding: 11px 18px; }
 .header-call { margin-left: 6px; }
+.nav-toggle { display: none; }
+.nav-backdrop { display: none; }
 
 /* ===== Buttons ===== */
 .btn {
@@ -783,11 +785,44 @@ h2 { font-size: 1.8rem; font-weight: 800; }
   .hero-stat + .hero-stat { border-left: 0; }
   .blog-hero { height: 220px; }
   .popup-photo img { height: 110px; }
-  .main-nav { order: 3; width: 100%; }
-  .wa-float { bottom: 66px; right: 14px; width: 50px; height: 50px; }
-  .chatbtn { bottom: 128px; right: 14px; padding: 11px 15px; }
-  .chatteaser { bottom: 190px; right: 14px; }
-  .chatwin { right: 12px; left: 12px; width: auto; bottom: 188px; height: min(540px, calc(100dvh - 220px)); }
+  /* Compact single-line topbar */
+  .top-banner { padding: 5px 12px; font-size: 0.78rem; }
+  .topbar-inner { flex-wrap: nowrap; }
+  .topbar-latest { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-areas { display: none; }
+  .topbar-contact { flex: none; }
+  /* One-row header: logo + phone + Enquire Now + hamburger */
+  .site-header { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
+  .brand { gap: 8px; flex: none; }
+  .brand-badge img { height: 38px; width: 38px; }
+  .brand-text b { font-size: 1rem; }
+  .header-call { margin-left: auto; padding: 8px; font-size: 0.8rem; white-space: nowrap; }
+  .header-enquire { padding: 8px 10px; font-size: 0.8rem; white-space: nowrap; }
+  .nav-toggle {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 38px; height: 38px; border-radius: 9px; cursor: pointer;
+    background: transparent; border: 2px solid rgba(255, 255, 255, 0.35); color: #fff;
+    font-size: 1.15rem; line-height: 1; font-family: inherit; padding: 0;
+  }
+  /* Collapsible nav dropdown panel */
+  .main-nav {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 45;
+    flex-direction: column; flex-wrap: nowrap; gap: 0; margin-left: 0;
+    background: #081f14; border-bottom: 2px solid var(--gold);
+    box-shadow: 0 18px 30px rgba(0, 0, 0, 0.45); padding: 6px 10px 10px;
+    max-height: calc(100dvh - 70px); overflow-y: auto;
+    opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+  }
+  .main-nav.open { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  .main-nav a { padding: 12px 10px; font-size: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+  .main-nav a:last-child { border-bottom: 0; }
+  .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(2, 8, 4, 0.45); }
+  /* No floating WhatsApp on mobile — the sticky trio already has WhatsApp */
+  .wa-float { display: none; }
+  .chatbtn { bottom: 64px; right: 14px; padding: 11px 15px; }
+  .chatteaser { bottom: 122px; right: 14px; }
+  .chatwin { right: 12px; left: 12px; width: auto; bottom: 122px; height: min(540px, calc(100dvh - 154px)); }
   .grand { min-height: 0; }
   .grand-panel { margin: 14px; padding: 20px; }
   .grand > img { position: absolute; }
@@ -799,11 +834,16 @@ h2 { font-size: 1.8rem; font-weight: 800; }
   .topbar-areas { display: none; }
   .proj-thumbs { grid-template-columns: repeat(2, 1fr); }
   .titlebar .btn { margin-left: 0; width: 100%; }
-  .header-enquire { display: none; }
+  .brand-text { display: none; }
   .steps { grid-template-columns: 1fr 1fr; }
   .stats-band { grid-template-columns: 1fr 1fr; }
   .hero-tab { padding: 8px 13px; font-size: 0.86rem; }
   .partner-names span { font-size: 1.05rem; }
+}
+@media (max-width: 400px) {
+  .site-header { gap: 6px; padding: 8px; }
+  .header-call { font-size: 0.76rem; padding: 8px 6px; }
+  .header-enquire { font-size: 0.76rem; padding: 8px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
