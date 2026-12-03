@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PROJECTS } from "../data/projects.js";
-import { CITIES, BUILDERS, HOME_FAQS } from "../data/content.js";
+import { CITIES, BUILDERS } from "../data/catalog.js";
+import { CONTENT } from "../lib/site-content.js";
 import { NEWS, BLOGS, EVENTS } from "../data/editorial.js";
 import ProjectCard from "../components/ProjectCard.jsx";
 import { enquireProject } from "../components/Layout.jsx";
@@ -243,6 +244,16 @@ const WHY_CHOOSE = [
   { icon: I.pin, title: "A Team On The Corridor", tag: "Yamuna Expressway Based", text: "Our main team works on the Yamuna Expressway — site visits and ground-level guidance from people who know the sectors." },
 ];
 
+// Card photos for the "Why Yamuna Expressway?" section — the card titles and
+// text are editable in the admin panel (CONTENT.home.whyYamuna, same order);
+// photos and alt text stay in code.
+const WHY_YAMUNA_MEDIA = [
+  { img: "/images/projects/gaur-aero-suites/hero.webp", alt: "Residential project near Jewar Airport on the Yamuna Expressway" },
+  { img: "/images/site/rep-3.webp", alt: "Wide expressway-side avenue lined with residential towers" },
+  { img: "/images/site/rep-5.webp", alt: "Residential towers at sunset along the Yamuna Expressway corridor" },
+  { img: "/images/site/rep-1.webp", alt: "Residential building at street level on the Yamuna Expressway corridor" },
+];
+
 const SEARCH_TABS = [
   ["", "All"],
   ["Residential", "Residential"],
@@ -287,14 +298,11 @@ export default function HomePage() {
         <div className="hero-inner">
           <p className="hero-kicker">Ninewall Realty · Yamuna Expressway &amp; Delhi NCR</p>
           <h1>
-            Homes, Plots &amp; Commercial Projects
-            <span className="gold-line">Across NCR&apos;s Fastest-Growing Corridors</span>
+            {CONTENT.home.heroHeading}
+            <span className="gold-line">{CONTENT.home.heroHeadingAccent}</span>
           </h1>
-          <p className="hero-sub2">Property guidance you can verify — prices and RERA, in writing</p>
-          <p className="hero-sub">
-            Projects from every major builder on the Yamuna Expressway and across Noida, Greater Noida, Ghaziabad and
-            Delhi — shortlisted for your budget, compared honestly, with nothing invented.
-          </p>
+          <p className="hero-sub2">{CONTENT.home.heroTagline}</p>
+          <p className="hero-sub">{CONTENT.home.heroSubheading}</p>
           <form className="hero-search" onSubmit={search}>
             <div className="hero-tabs" role="tablist" aria-label="Property type">
               {SEARCH_TABS.map(([v, label]) => (
@@ -475,34 +483,9 @@ export default function HomePage() {
           <h2>Why Yamuna Expressway?</h2>
         </div>
         <div className="why-grid">
-          {[
-            {
-              title: "Jewar Airport",
-              text: "The upcoming Noida International Airport anchors this corridor.",
-              img: "/images/projects/gaur-aero-suites/hero.webp",
-              alt: "Residential project near Jewar Airport on the Yamuna Expressway",
-            },
-            {
-              title: "Expressway Connectivity",
-              text: "Direct road links towards Noida, Greater Noida, Delhi and Agra.",
-              img: "/images/site/rep-3.webp",
-              alt: "Wide expressway-side avenue lined with residential towers",
-            },
-            {
-              title: "Film City Belt",
-              text: "Planned development around Sector 21 adds to the corridor's growth story.",
-              img: "/images/site/rep-5.webp",
-              alt: "Residential towers at sunset along the Yamuna Expressway corridor",
-            },
-            {
-              title: "Team Based Here",
-              text: "Our main team works on this corridor — local visits and ground guidance.",
-              img: "/images/site/rep-1.webp",
-              alt: "Residential building at street level on the Yamuna Expressway corridor",
-            },
-          ].map((w) => (
+          {CONTENT.home.whyYamuna.map((w, i) => (
             <div className="why-card" key={w.title}>
-              <img src={w.img} alt={w.alt} height="140" loading="lazy" />
+              <img src={WHY_YAMUNA_MEDIA[i].img} alt={WHY_YAMUNA_MEDIA[i].alt} height="140" loading="lazy" />
               <div className="why-body">
                 <b>{w.title}</b>
                 <p>{w.text}</p>
@@ -679,7 +662,7 @@ export default function HomePage() {
           <h2>Common Questions</h2>
         </div>
         <div className="faq-list">
-          {HOME_FAQS.map((f) => (
+          {CONTENT.faqs.map((f) => (
             <details key={f.q}>
               <summary>{f.q}</summary>
               <p>{f.a}</p>

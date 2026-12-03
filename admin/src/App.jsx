@@ -513,6 +513,183 @@ function Employees({ user }) {
   );
 }
 
+// Page Content / SEO — edit page titles, descriptions and page text.
+// Both owner and staff can edit here. Changes are saved instantly in the
+// panel, and reach the public website when the owner presses Publish.
+// Any field left EMPTY uses the website's built-in default text — a page
+// can never go blank.
+const META_PAGES = [
+  ["home", "Homepage", "Address: / (the main page)"],
+  ["projects", "All Projects page", "Address: /projects"],
+  ["areasHub", "Areas hub", "Saved for the areas index page"],
+  ["builders", "Builders page", "Address: /builders"],
+  ["blogs", "Blogs page", "Address: /blogs"],
+  ["news", "News page", "Address: /news"],
+  ["events", "Events page", "Address: /events"],
+  ["about", "About page", "Address: /about"],
+  ["contact", "Contact page", "Address: /contact"],
+];
+const BUILDER_METAS = [
+  ["ace-group", "Ace Group"],
+  ["eldeco-group", "Eldeco Group"],
+  ["ats-group", "ATS Group"],
+  ["gaurs-group", "Gaurs Group"],
+  ["godrej-properties", "Godrej Properties"],
+  ["arihant-group", "Arihant Group"],
+];
+
+function MetaFields({ label, note, value, onChange }) {
+  const v = value || { title: "", description: "" };
+  return (
+    <div style={{ borderTop: "1px solid #eef4fb", padding: "10px 0 4px" }}>
+      <b>{label}</b>{note ? <><br /><small>{note}</small></> : null}
+      <label>Page Title <small>({(v.title || "").length} characters — Google usually shows about 50–60)</small></label>
+      <input value={v.title || ""} onChange={(e) => onChange("title", e.target.value)} maxLength={200} />
+      <label>Meta Description <small>({(v.description || "").length} characters — Google usually shows about 150–160)</small></label>
+      <textarea value={v.description || ""} onChange={(e) => onChange("description", e.target.value)} maxLength={500} style={{ minHeight: 64 }} />
+    </div>
+  );
+}
+
+function PageContent() {
+  const [content, setContent] = useState(null);
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api("/content").then((d) => setContent(d.content || {})).catch((e) => setErr(e.message)); }, []);
+  const clone = (fn) => setContent((c) => { const n = JSON.parse(JSON.stringify(c || {})); fn(n); return n; });
+  const setMeta = (map, key, field, v) => clone((n) => { n[map] = n[map] || {}; n[map][key] = { title: "", description: "", ...(n[map][key] || {}) }; n[map][key][field] = v; });
+  const setHome = (field, v) => clone((n) => { n.home = n.home || {}; n.home[field] = v; });
+  const setWhy = (i, field, v) => clone((n) => {
+    n.home = n.home || {};
+    const arr = Array.isArray(n.home.whyYamuna) ? n.home.whyYamuna : [];
+    while (arr.length < 4) arr.push({ title: "", text: "" });
+    arr[i] = { title: "", text: "", ...arr[i] }; arr[i][field] = v;
+    n.home.whyYamuna = arr;
+  });
+  const setAreaIntro = (slug, v) => clone((n) => { n.areas = n.areas || {}; n.areas[slug] = { intro: v }; });
+  const setPara = (i, v) => clone((n) => { n.about = n.about || { paragraphs: [] }; n.about.paragraphs[i] = v; });
+  const addPara = () => clone((n) => { n.about = n.about || { paragraphs: [] }; n.about.paragraphs = [...(n.about.paragraphs || []), ""]; });
+  const delPara = (i) => clone((n) => { n.about.paragraphs = (n.about.paragraphs || []).filter((_, x) => x !== i); });
+  const setFaq = (i, field, v) => clone((n) => { n.faqs = n.faqs || []; n.faqs[i] = { q: "", a: "", ...n.faqs[i] }; n.faqs[i][field] = v; });
+  const addFaq = () => clone((n) => { n.faqs = [...(n.faqs || []), { q: "", a: "" }]; });
+  const delFaq = (i) => clone((n) => { n.faqs = (n.faqs || []).filter((_, x) => x !== i); });
+  const save = async () => {
+    setBusy(true); setErr(""); setMsg("");
+    try {
+      const d = await api("/content", { method: "PUT", body: { content } });
+      setContent(d.content);
+      setMsg("Content saved. It will appear on the public website after the owner publishes.");
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  if (!content) return <div>{err ? <div className="error">{err}</div> : <p>Loading…</p>}</div>;
+  const home = content.home || {};
+  const why = [...(home.whyYamuna || [])];
+  while (why.length < 4) why.push({ title: "", text: "" });
+  const paras = content.about?.paragraphs || [];
+  const faqs = content.faqs || [];
+  const saveBtn = (
+    <p><button className="btn btn-rust" onClick={save} disabled={busy} style={{ fontSize: "1.05rem", padding: "12px 26px" }}>
+      {busy ? "Saving…" : "💾 Save All Content"}</button></p>
+  );
+  return (
+    <div>
+      <h1>Page Content / SEO</h1>
+      <div className="note">
+        From here you can change the <b>page titles, meta descriptions and page text</b> of the whole website —
+        no code needed. Changes are saved in this panel immediately, and go live on the public website when the
+        owner presses <b>Publish</b>. <b>Tip:</b> if you leave any field empty, the website automatically uses its
+        built-in default text for that field — a page can never go blank.
+      </div>
+      {msg && <div className="okmsg">{msg}</div>}
+      {err && <div className="error">{err}</div>}
+      {saveBtn}
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>SEO — Page Titles &amp; Descriptions</h3>
+        <p><small>These are the title and short description Google shows in search results for each page.</small></p>
+        {META_PAGES.map(([key, label, note]) => (
+          <MetaFields key={key} label={label} note={note} value={(content.meta || {})[key]} onChange={(f, v) => setMeta("meta", key, f, v)} />
+        ))}
+        <h4 style={{ marginBottom: 0 }}>Area Pages</h4>
+        {CITIES.map(([slug, name]) => (
+          <MetaFields key={slug} label={`${name} page`} note={`Address: /areas/${slug}`} value={(content.metaAreas || {})[slug]} onChange={(f, v) => setMeta("metaAreas", slug, f, v)} />
+        ))}
+        <h4 style={{ marginBottom: 0 }}>Builder Pages</h4>
+        <p><small>A builder's projects open as a filtered project list — these titles and descriptions are used for that builder's view.</small></p>
+        {BUILDER_METAS.map(([slug, name]) => (
+          <MetaFields key={slug} label={`${name} projects`} note="" value={(content.metaBuilders || {})[slug]} onChange={(f, v) => setMeta("metaBuilders", slug, f, v)} />
+        ))}
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Homepage</h3>
+        <label>Main Heading (first line)</label>
+        <input value={home.heroHeading || ""} onChange={(e) => setHome("heroHeading", e.target.value)} maxLength={200} />
+        <label>Main Heading (gold second line)</label>
+        <input value={home.heroHeadingAccent || ""} onChange={(e) => setHome("heroHeadingAccent", e.target.value)} maxLength={200} />
+        <label>Small Line Under the Heading</label>
+        <input value={home.heroTagline || ""} onChange={(e) => setHome("heroTagline", e.target.value)} maxLength={300} />
+        <label>Intro Paragraph (under the heading)</label>
+        <textarea value={home.heroSubheading || ""} onChange={(e) => setHome("heroSubheading", e.target.value)} maxLength={600} />
+        <h4>“Why Yamuna Expressway?” Cards</h4>
+        {why.slice(0, 4).map((c, i) => (
+          <div key={i} style={{ borderTop: "1px solid #eef4fb", padding: "8px 0 2px" }}>
+            <label>Card {i + 1} Title</label>
+            <input value={c.title || ""} onChange={(e) => setWhy(i, "title", e.target.value)} maxLength={120} />
+            <label>Card {i + 1} Text</label>
+            <textarea value={c.text || ""} onChange={(e) => setWhy(i, "text", e.target.value)} maxLength={400} style={{ minHeight: 56 }} />
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Area Pages — Intro Text</h3>
+        <p><small>The paragraph shown at the top of each area page, above its project list.</small></p>
+        {CITIES.map(([slug, name]) => (
+          <div key={slug}>
+            <label>{name}</label>
+            <textarea value={(content.areas || {})[slug]?.intro || ""} onChange={(e) => setAreaIntro(slug, e.target.value)} maxLength={3000} />
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>About &amp; Contact Pages</h3>
+        <h4>About Page — Paragraphs</h4>
+        {paras.map((p, i) => (
+          <div key={i}>
+            <label>Paragraph {i + 1} {paras.length > 1 && <button type="button" className="btn btn-danger btn-small" style={{ marginLeft: 8 }} onClick={() => delPara(i)}>Remove</button>}</label>
+            <textarea value={p} onChange={(e) => setPara(i, e.target.value)} maxLength={3000} />
+          </div>
+        ))}
+        <p><button type="button" className="btn btn-ghost btn-small" onClick={addPara}>+ Add Paragraph</button></p>
+        <label>Contact Page — Intro Line</label>
+        <textarea value={content.contact?.intro || ""} onChange={(e) => clone((n) => { n.contact = { intro: e.target.value }; })} maxLength={1000} style={{ minHeight: 56 }} />
+      </div>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Homepage FAQs (Common Questions)</h3>
+        <p><small>These questions show on the homepage and are also given to Google as FAQ data. Both the question and the answer are required for each one.</small></p>
+        {faqs.map((f, i) => (
+          <div key={i} style={{ borderTop: "1px solid #eef4fb", padding: "8px 0 2px" }}>
+            <label>Question {i + 1} <button type="button" className="btn btn-danger btn-small" style={{ marginLeft: 8 }} onClick={() => delFaq(i)}>Delete Question</button></label>
+            <input value={f.q || ""} onChange={(e) => setFaq(i, "q", e.target.value)} maxLength={300} />
+            <label>Answer {i + 1}</label>
+            <textarea value={f.a || ""} onChange={(e) => setFaq(i, "a", e.target.value)} maxLength={2000} />
+          </div>
+        ))}
+        <p><button type="button" className="btn btn-ghost btn-small" onClick={addFaq}>+ Add Question</button></p>
+      </div>
+
+      {saveBtn}
+      {msg && <div className="okmsg">{msg}</div>}
+      {err && <div className="error">{err}</div>}
+    </div>
+  );
+}
+
 function Publish() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -527,8 +704,9 @@ function Publish() {
     <div>
       <h1>Publish Website</h1>
       <div className="note">
-        <b>How it works:</b> everything your team saves in this panel (projects, blogs, news, events) is stored
-        immediately and is visible in the system — but the public, Google-ready pages are pre-built pages.
+        <b>How it works:</b> everything your team saves in this panel (projects, blogs, news, events and the
+        Page Content / SEO text) is stored immediately and is visible in the system — but the public,
+        Google-ready pages are pre-built pages.
         Pressing <b>Publish</b> rebuilds those public pages with the latest content. Until you publish, the public
         website keeps showing the previous version. If the owner has set up <b>GitHub sync</b> (see the Admin Panel
         Guide), Publish also saves the latest content into the website code repository, so a server restart or
@@ -611,6 +789,7 @@ export default function App() {
     ["blogs", "📝 Blogs"],
     ["news", "📰 News"],
     ["events", "📅 Events"],
+    ["content", "📝 Page Content / SEO"],
     ["leads", "📞 Leads / Enquiries"],
     ["images", "🖼 Images"],
     ...(user.role === "admin" ? [["employees", "👥 Employees"], ["publish", "🚀 Publish"]] : []),
@@ -632,6 +811,7 @@ export default function App() {
         {page === "blogs" && <ContentSection kind="blogs" title="Blogs" hasBody user={user} />}
         {page === "news" && <ContentSection kind="news" title="News" hasBody user={user} />}
         {page === "events" && <ContentSection kind="events" title="Events" hasLocation user={user} />}
+        {page === "content" && <PageContent />}
         {page === "leads" && <Leads user={user} />}
         {page === "images" && <Images user={user} />}
         {page === "employees" && user.role === "admin" && <Employees user={user} />}

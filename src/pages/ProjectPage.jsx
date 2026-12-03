@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { PROJECTS } from "../data/projects.js";
-import { CITIES } from "../data/content.js";
+import { CITIES } from "../data/catalog.js";
 import ProjectCard from "../components/ProjectCard.jsx";
 import EnquiryForm from "../components/EnquiryForm.jsx";
 import { EmiCalculator } from "./HomePage.jsx";

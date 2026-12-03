@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PROJECTS } from "../data/projects.js";
-import { CITIES } from "../data/content.js";
+import { CITIES } from "../data/catalog.js";
+import { CONTENT } from "../lib/site-content.js";
+import { builderSlug } from "../data/defaults.js";
 import ProjectCard from "../components/ProjectCard.jsx";
 import { enquireProject, showToast } from "../components/Layout.jsx";
 
@@ -20,6 +22,16 @@ export default function ProjectsPage() {
   const builders = useMemo(() => [...new Set(PROJECTS.map((p) => p.builder))].sort(), []);
   const rawBuilder = params.get("builder") || "";
   const builder = builders.find((b) => b.toLowerCase() === rawBuilder.toLowerCase()) || rawBuilder;
+  // Builder views are this page with a ?builder= filter (there is no separate
+  // builder page URL). When a partner builder is selected, use that builder's
+  // own SEO title/description from the admin panel's Page Content / SEO
+  // section; otherwise use the All Projects meta.
+  useEffect(() => {
+    const m = (builder && CONTENT.metaBuilders[builderSlug(builder)]) || CONTENT.meta.projects;
+    document.title = m.title;
+    const tag = document.querySelector('meta[name="description"]');
+    if (tag) tag.setAttribute("content", m.description);
+  }, [builder]);
   const set = (k, v) => {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v);

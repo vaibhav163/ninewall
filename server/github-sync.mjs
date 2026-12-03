@@ -31,8 +31,10 @@ const CONTENT_FILES = [
   "server/data/blogs.json",
   "server/data/news.json",
   "server/data/events.json",
+  "server/data/content.json",
   "src/data/projects.js",
   "src/data/editorial.js",
+  "src/data/content.js",
 ];
 
 const COMMIT_MESSAGE = "Admin publish sync — content updated from admin panel";

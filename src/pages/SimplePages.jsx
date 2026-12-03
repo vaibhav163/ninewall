@@ -1,12 +1,30 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { PROJECTS } from "../data/projects.js";
-import { CITIES, BUILDERS } from "../data/content.js";
+import { CITIES, BUILDERS } from "../data/catalog.js";
 import { NEWS, BLOGS, EVENTS } from "../data/editorial.js";
 import ProjectCard from "../components/ProjectCard.jsx";
 import EnquiryForm from "../components/EnquiryForm.jsx";
 import { enquireProject } from "../components/Layout.jsx";
 import { SITE, DISCLAIMER } from "../config.js";
+import { CONTENT } from "../lib/site-content.js";
+
+// Render an admin-editable paragraph, keeping the phone number as a tappable
+// call link wherever it appears in the text (as on the original About page).
+function paraWithPhone(text) {
+  const parts = String(text).split(SITE.phoneDisplay);
+  if (parts.length === 1) return text;
+  return parts.flatMap((part, i) =>
+    i === 0
+      ? [part]
+      : [
+          <a key={i} href={`tel:+${SITE.phoneIntl}`}>
+            {SITE.phoneDisplay}
+          </a>,
+          part,
+        ]
+  );
+}
 
 export function CityPage({ city }) {
   const list = PROJECTS.filter((p) => p.city === city.slug);
@@ -16,7 +34,7 @@ export function CityPage({ city }) {
         <Link to="/">Home</Link> / <span>{city.name}</span>
       </nav>
       <h1>{city.h1}</h1>
-      <p className="lead">{city.intro}</p>
+      <p className="lead">{CONTENT.areas[city.slug].intro}</p>
       <p className="small">{list.length} projects listed · Prices as published by developers, otherwise Price on Request.</p>
       <div className="cards">
         {list.map((p) => (
@@ -176,20 +194,9 @@ export function AboutPage() {
         <Link to="/">Home</Link> / <span>About Us</span>
       </nav>
       <h1>About Ninewall Realty Private Limited</h1>
-      <p>
-        Ninewall Realty Private Limited is a real estate advisory company whose main team is based on the Yamuna
-        Expressway corridor. We help buyers compare projects across the Yamuna Expressway, Noida, Greater Noida,
-        Ghaziabad and Delhi — from every major builder active in these areas, not only the builders we work with
-        directly (Ace, Eldeco, ATS, Gaurs, Godrej and Arihant).
-      </p>
-      <p>
-        Our rule is simple: we print only what we can verify. Prices come from developer-published price lists or stay
-        "Price on Request"; RERA numbers come from official builder documents or stay marked for verification on the UP
-        RERA portal. No promised returns, no invented numbers.
-      </p>
-      <p>
-        Talk to our desk on <a href={`tel:+${SITE.phoneIntl}`}>{SITE.phoneDisplay}</a> (call or WhatsApp).
-      </p>
+      {CONTENT.about.paragraphs.map((para, i) => (
+        <p key={i}>{paraWithPhone(para)}</p>
+      ))}
     </section>
   );
 }
@@ -205,7 +212,7 @@ export function ContactPage() {
         <p>
           Call or WhatsApp: <a href={`tel:+${SITE.phoneIntl}`}>{SITE.phoneDisplay}</a>
         </p>
-        <p>Main focus area: Yamuna Expressway corridor. We also cover Noida, Greater Noida, Ghaziabad and Delhi.</p>
+        <p>{CONTENT.contact.intro}</p>
         <p>
           <a
             className="btn btn-blue"

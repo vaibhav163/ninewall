@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SITE, DISCLAIMER } from "../config.js";
 import { PROJECTS } from "../data/projects.js";
-import { CITIES } from "../data/content.js";
+import { CITIES } from "../data/catalog.js";
 import EnquiryForm from "./EnquiryForm.jsx";
 import LeadPopup from "./LeadPopup.jsx";
 import ChatBot from "./ChatBot.jsx";

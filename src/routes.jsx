@@ -1,7 +1,8 @@
 import React from "react";
 import { Routes, Route } from "react-router-dom";
 import { PROJECTS } from "./data/projects.js";
-import { CITIES, HOME_FAQS } from "./data/content.js";
+import { CITIES } from "./data/catalog.js";
+import { CONTENT } from "./lib/site-content.js";
 import { BLOGS } from "./data/editorial.js";
 import { DOMAIN, SITE } from "./config.js";
 import Layout from "./components/Layout.jsx";
@@ -42,10 +43,10 @@ export function getRoute(path) {
       path,
       file: "index.html",
       head: {
-        title: "Ninewall Realty — Projects on Yamuna Expressway, Noida, Greater Noida, Ghaziabad & Delhi",
-        desc: "Ninewall Realty Private Limited: compare projects from every major builder on the Yamuna Expressway (main focus), Noida, Greater Noida, Ghaziabad and Delhi. Honest prices, RERA notes, site visits. Call +91 8799756026.",
+        title: CONTENT.meta.home.title,
+        desc: CONTENT.meta.home.description,
         path: "/",
-        lds: [orgLd, faqLd(HOME_FAQS)].filter(Boolean),
+        lds: [orgLd, faqLd(CONTENT.faqs)].filter(Boolean),
       },
       element: (
         <Layout>
@@ -59,8 +60,8 @@ export function getRoute(path) {
       path,
       file: "projects/index.html",
       head: {
-        title: "All Projects — Yamuna Expressway, Noida, Greater Noida, Ghaziabad, Delhi | Ninewall Realty",
-        desc: "Search and filter all covered projects by city, builder, status and type. Prices as published by developers, otherwise Price on Request.",
+        title: CONTENT.meta.projects.title,
+        desc: CONTENT.meta.projects.description,
         path,
         lds: [breadcrumbLd([["Home", "/"], ["Projects", path]])],
       },
@@ -114,12 +115,13 @@ export function getRoute(path) {
   const areaMatch = path.match(/^\/areas\/([a-z0-9-]+)$/);
   if (areaMatch && cityBySlug[areaMatch[1]]) {
     const c = cityBySlug[areaMatch[1]];
+    const areaMeta = CONTENT.metaAreas[c.slug];
     return {
       path,
       file: `areas/${c.slug}/index.html`,
       head: {
-        title: `${c.h1} | Ninewall Realty`,
-        desc: c.desc,
+        title: areaMeta.title,
+        desc: areaMeta.description,
         path,
         lds: [
           breadcrumbLd([
@@ -150,43 +152,43 @@ export function getRoute(path) {
   const simple = {
     "/builders": {
       file: "builders/index.html",
-      title: "Builders We Work With — Ace, Eldeco, ATS, Gaurs, Godrej, Arihant | Ninewall Realty",
-      desc: "Ninewall Realty works directly with Ace Group, Eldeco Group, ATS Group, Gaurs Group, Godrej Properties and Arihant Group — and lists projects from every major builder in its areas.",
+      title: CONTENT.meta.builders.title,
+      desc: CONTENT.meta.builders.description,
       el: <BuildersPage />,
       crumb: "Builders We Work With",
     },
     "/news": {
       file: "news/index.html",
-      title: "News | Ninewall Realty",
-      desc: "News and announcements from Ninewall Realty Private Limited — Yamuna Expressway, Noida, Greater Noida, Ghaziabad and Delhi real estate.",
+      title: CONTENT.meta.news.title,
+      desc: CONTENT.meta.news.description,
       el: <NewsPage />,
       crumb: "News",
     },
     "/blogs": {
       file: "blogs/index.html",
-      title: "Blogs — Yamuna Expressway & NCR Property Guides | Ninewall Realty",
-      desc: "Honest guides on buying on the Yamuna Expressway, Jewar Airport corridor and RERA checks before booking.",
+      title: CONTENT.meta.blogs.title,
+      desc: CONTENT.meta.blogs.description,
       el: <BlogsPage />,
       crumb: "Blogs",
     },
     "/events": {
       file: "events/index.html",
-      title: "Upcoming Events | Ninewall Realty",
-      desc: "Upcoming site-visit weekends and buyer meets by Ninewall Realty. Dates to be announced — register your interest.",
+      title: CONTENT.meta.events.title,
+      desc: CONTENT.meta.events.description,
       el: <EventsPage />,
       crumb: "Upcoming Events",
     },
     "/about": {
       file: "about/index.html",
-      title: "About Ninewall Realty Private Limited",
-      desc: "Ninewall Realty Private Limited is a real estate advisory company based on the Yamuna Expressway corridor, covering Noida, Greater Noida, Ghaziabad and Delhi.",
+      title: CONTENT.meta.about.title,
+      desc: CONTENT.meta.about.description,
       el: <AboutPage />,
       crumb: "About Us",
     },
     "/contact": {
       file: "contact/index.html",
-      title: "Contact Ninewall Realty — +91 8799756026",
-      desc: "Call or WhatsApp Ninewall Realty on +91 8799756026 for projects on Yamuna Expressway, Noida, Greater Noida, Ghaziabad and Delhi.",
+      title: CONTENT.meta.contact.title,
+      desc: CONTENT.meta.contact.description,
       el: <ContactPage />,
       crumb: "Contact",
     },

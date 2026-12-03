@@ -235,6 +235,124 @@ export function registerAdmin(app) {
   contentCrud("news", "news.json", ["body", "coverImage"]);
   contentCrud("events", "events.json", ["location", "coverImage"]);
 
+  // ---------------- page content + SEO (both roles may edit) ----------------
+  // Stored in server/data/content.json and synced to src/data/content.js on
+  // every save. Any field may be left EMPTY — the public site then falls
+  // back to its built-in default text (src/data/defaults.js), so a cleared
+  // field can never blank out a page. Publish stays owner-only.
+  const CONTENT_META_KEYS = ["home", "projects", "areasHub", "builders", "blogs", "news", "events", "about", "contact"];
+  const CONTENT_BUILDER_SLUGS = ["ace-group", "eldeco-group", "ats-group", "gaurs-group", "godrej-properties", "arihant-group"];
+  const CAPS = { title: 200, description: 500, heroLine: 200, heroTagline: 300, heroSub: 600, cardTitle: 120, cardText: 400, intro: 3000, paragraph: 3000, contactIntro: 1000, faqQ: 300, faqA: 2000 };
+
+  // Returns the cleaned string, or null when invalid (wrong type / too long).
+  const cleanStr = (v, max) => (typeof v === "string" && v.length <= max ? v : null);
+  function cleanMetaMap(input, allowedKeys, label) {
+    if (input === undefined) return {};
+    if (!input || typeof input !== "object" || Array.isArray(input)) return { error: `${label}_must_be_an_object` };
+    const out = {};
+    for (const [key, val] of Object.entries(input)) {
+      if (!allowedKeys.includes(key)) return { error: `unknown_${label}: ${key}` };
+      if (!val || typeof val !== "object" || Array.isArray(val)) return { error: `${label}_${key}_must_be_an_object` };
+      const title = val.title === undefined ? "" : cleanStr(val.title, CAPS.title);
+      const description = val.description === undefined ? "" : cleanStr(val.description, CAPS.description);
+      if (title === null) return { error: `${label}_${key}_title_too_long_or_not_text` };
+      if (description === null) return { error: `${label}_${key}_description_too_long_or_not_text` };
+      out[key] = { title, description };
+    }
+    return out;
+  }
+  function validateContent(b) {
+    if (!b || typeof b !== "object" || Array.isArray(b)) return { error: "content_must_be_an_object" };
+    const out = {};
+    for (const [field, label] of [["meta", "meta"], ["metaAreas", "area_meta"], ["metaBuilders", "builder_meta"]]) {
+      const allowed = field === "meta" ? CONTENT_META_KEYS : field === "metaAreas" ? CITIES : CONTENT_BUILDER_SLUGS;
+      const cleaned = cleanMetaMap(b[field], allowed, label);
+      if (cleaned.error) return cleaned;
+      out[field] = cleaned;
+    }
+    // Homepage text blocks
+    const home = {};
+    if (b.home !== undefined) {
+      if (!b.home || typeof b.home !== "object" || Array.isArray(b.home)) return { error: "home_must_be_an_object" };
+      for (const [k, cap] of [["heroHeading", CAPS.heroLine], ["heroHeadingAccent", CAPS.heroLine], ["heroTagline", CAPS.heroTagline], ["heroSubheading", CAPS.heroSub]]) {
+        const v = b.home[k] === undefined ? "" : cleanStr(b.home[k], cap);
+        if (v === null) return { error: `home_${k}_too_long_or_not_text` };
+        home[k] = v;
+      }
+      const cards = b.home.whyYamuna === undefined ? [] : b.home.whyYamuna;
+      if (!Array.isArray(cards) || cards.length > 4) return { error: "why_yamuna_max_4_cards" };
+      home.whyYamuna = [];
+      for (const c of cards) {
+        if (!c || typeof c !== "object") return { error: "why_yamuna_card_must_be_an_object" };
+        const title = cleanStr(c.title ?? "", CAPS.cardTitle);
+        const text = cleanStr(c.text ?? "", CAPS.cardText);
+        if (title === null || text === null) return { error: "why_yamuna_card_too_long_or_not_text" };
+        home.whyYamuna.push({ title, text });
+      }
+    }
+    out.home = home;
+    // Area page intros
+    const areas = {};
+    if (b.areas !== undefined) {
+      if (!b.areas || typeof b.areas !== "object" || Array.isArray(b.areas)) return { error: "areas_must_be_an_object" };
+      for (const [slug, val] of Object.entries(b.areas)) {
+        if (!CITIES.includes(slug)) return { error: `unknown_area: ${slug}` };
+        const intro = cleanStr(val?.intro ?? "", CAPS.intro);
+        if (intro === null) return { error: `area_${slug}_intro_too_long_or_not_text` };
+        areas[slug] = { intro };
+      }
+    }
+    out.areas = areas;
+    // About paragraphs
+    let paragraphs = [];
+    if (b.about !== undefined) {
+      if (!b.about || typeof b.about !== "object" || Array.isArray(b.about)) return { error: "about_must_be_an_object" };
+      const list = b.about.paragraphs === undefined ? [] : b.about.paragraphs;
+      if (!Array.isArray(list) || list.length > 8) return { error: "about_max_8_paragraphs" };
+      for (const p of list) {
+        const v = cleanStr(p, CAPS.paragraph);
+        if (v === null) return { error: "about_paragraph_too_long_or_not_text" };
+        paragraphs.push(v);
+      }
+    }
+    out.about = { paragraphs };
+    // Contact intro
+    let contactIntro = "";
+    if (b.contact !== undefined) {
+      if (!b.contact || typeof b.contact !== "object" || Array.isArray(b.contact)) return { error: "contact_must_be_an_object" };
+      const v = cleanStr(b.contact.intro ?? "", CAPS.contactIntro);
+      if (v === null) return { error: "contact_intro_too_long_or_not_text" };
+      contactIntro = v;
+    }
+    out.contact = { intro: contactIntro };
+    // Homepage FAQs — every entry must have a non-empty question AND answer.
+    const faqs = [];
+    if (b.faqs !== undefined) {
+      if (!Array.isArray(b.faqs) || b.faqs.length > 20) return { error: "faqs_max_20_items" };
+      for (const f of b.faqs) {
+        if (!f || typeof f !== "object") return { error: "faq_must_be_an_object" };
+        const q = typeof f.q === "string" ? f.q.trim() : "";
+        const a = typeof f.a === "string" ? f.a.trim() : "";
+        if (!q || !a) return { error: "faq_question_and_answer_both_required" };
+        if (q.length > CAPS.faqQ || a.length > CAPS.faqA) return { error: "faq_too_long" };
+        faqs.push({ q, a });
+      }
+    }
+    out.faqs = faqs;
+    return { content: out };
+  }
+
+  r.get("/content", requireAuth, (req, res) => {
+    res.json({ ok: true, content: readJson("content.json", {}) });
+  });
+
+  r.put("/content", requireAuth, (req, res) => {
+    const { content, error } = validateContent(req.body?.content ?? req.body);
+    if (error) return res.status(400).json({ ok: false, error });
+    writeJson("content.json", content);
+    res.json({ ok: true, content, synced: sync(res) });
+  });
+
   // ---------------- image upload / library ----------------
   const storage = multer.diskStorage({
     destination: uploadsDir,
