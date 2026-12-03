@@ -4,7 +4,7 @@
 export const SITE = {
   siteName: "Ninewall Realty Private Limited",
   brand: "NINEWALL REALTY LIMITED",
-  domain: "https://example.com",
+  domain: "https://www.ninewall.in",
   phoneDisplay: "+91 8799756026",
   phone: "8799756026",
   phoneIntl: "918799756026",

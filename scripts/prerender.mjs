@@ -8,7 +8,7 @@ import { render, allRoutes } from "../dist-ssr/entry-server.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
-const DOMAIN = "https://example.com"; // placeholder — must match src/config.js
+const DOMAIN = "https://www.ninewall.in"; // placeholder — must match src/config.js
 
 const manifest = JSON.parse(readFileSync(join(dist, ".vite", "manifest.json"), "utf-8"));
 const entry = manifest["index.html"];
