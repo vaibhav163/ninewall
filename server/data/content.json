@@ -1,8 +1,8 @@
 {
  "meta": {
   "home": {
-   "title": "Ninewall Realty — Projects on Yamuna Expressway, Noida, Greater Noida, Ghaziabad & Delhi",
-   "description": "Ninewall Realty Private Limited: compare projects from every major builder on the Yamuna Expressway (main focus), Noida, Greater Noida, Ghaziabad and Delhi. Honest prices, RERA notes, site visits. Call +91 8799756026."
+   "title": "Real Estate Agency in Noida & Greater Noida | Ninewall Realty",
+   "description": "Looking for a real estate agency in Noida? Explore luxury flats, plots and commercial properties in Noida, Greater Noida & Yamuna Expressway. Enquire now! Site visits. Call +91 8799756026."
   },
   "projects": {
    "title": "All Projects — Yamuna Expressway, Noida, Greater Noida, Ghaziabad, Delhi | Ninewall Realty",
@@ -111,19 +111,24 @@
  },
  "areas": {
   "yamuna-expressway": {
-   "intro": "The Yamuna Expressway corridor is where the Ninewall Realty team is based. The corridor connects Greater Noida to Agra and is anchored by the upcoming Noida International Airport at Jewar, the Film City belt and a series of planned residential sectors such as 22D, 22A, 25, 19 and 18. Our team covers projects from every builder active on this corridor — not only our partner builders — and will always tell you plainly which details are verified from official documents and which are still to be confirmed."
+   "intro": "The Yamuna Expressway corridor is where the Ninewall Realty team is based. The corridor connects Greater Noida to Agra and is anchored by the upcoming Noida International Airport at Jewar, the Film City belt and a series of planned residential sectors such as 22D, 22A, 25, 19 and 18. Our team covers projects from every builder active on this corridor — not only our partner builders — and will always tell you plainly which details are verified from official documents and which are still to be confirmed.",
+   "blocks": []
   },
   "noida": {
-   "intro": "Noida's planned sector grid, metro network and expressway connectivity make it one of the most established residential markets in NCR. This page lists the Noida projects our desk actively covers, with prices and RERA details shown exactly as published by the developer where available, and clearly marked where they are still on request."
+   "intro": "Noida's planned sector grid, metro network and expressway connectivity make it one of the most established residential markets in NCR. This page lists the Noida projects our desk actively covers, with prices and RERA details shown exactly as published by the developer where available, and clearly marked where they are still on request.",
+   "blocks": []
   },
   "greater-noida": {
-   "intro": "We cover Greater Noida in full: the Pari Chowk and Knowledge Park side, the Omicron / Zeta / Alpha sectors, Sector 12 and MU, and the Greater Noida West (Noida Extension) and Techzone belt. Projects from every major builder active in the city are listed here, with honest pricing and RERA notes."
+   "intro": "We cover Greater Noida in full: the Pari Chowk and Knowledge Park side, the Omicron / Zeta / Alpha sectors, Sector 12 and MU, and the Greater Noida West (Noida Extension) and Techzone belt. Projects from every major builder active in the city are listed here, with honest pricing and RERA notes.",
+   "blocks": []
   },
   "ghaziabad": {
-   "intro": "We cover the whole of Ghaziabad: Siddharth Vihar on NH-24, Wave City, Raj Nagar Extension, the established Indirapuram and Vaishali neighbourhoods, and Crossings Republik on NH-9. Every project our desk covers in the city is listed here, whoever the builder is."
+   "intro": "We cover the whole of Ghaziabad: Siddharth Vihar on NH-24, Wave City, Raj Nagar Extension, the established Indirapuram and Vaishali neighbourhoods, and Crossings Republik on NH-9. Every project our desk covers in the city is listed here, whoever the builder is.",
+   "blocks": []
   },
   "delhi": {
-   "intro": "Our Delhi coverage focuses on the premium residential projects our desk actively handles in the capital. Prices and RERA details are shown exactly as published by the developer."
+   "intro": "Our Delhi coverage focuses on the premium residential projects our desk actively handles in the capital. Prices and RERA details are shown exactly as published by the developer.",
+   "blocks": []
   }
  },
  "about": {
@@ -131,7 +136,8 @@
    "Ninewall Realty Private Limited is a real estate advisory company whose main team is based on the Yamuna Expressway corridor. We help buyers compare projects across the Yamuna Expressway, Noida, Greater Noida, Ghaziabad and Delhi — from every major builder active in these areas, not only the builders we work with directly (Ace, Eldeco, ATS, Gaurs, Godrej and Arihant).",
    "Our rule is simple: we print only what we can verify. Prices come from developer-published price lists or stay \"Price on Request\"; RERA numbers come from official builder documents or stay marked for verification on the UP RERA portal. No promised returns, no invented numbers.",
    "Talk to our desk on +91 8799756026 (call or WhatsApp)."
-  ]
+  ],
+  "blocks": []
  },
  "contact": {
   "intro": "Main focus area: Yamuna Expressway corridor. We also cover Noida, Greater Noida, Ghaziabad and Delhi."
