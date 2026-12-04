@@ -46,10 +46,37 @@ function resolveParagraphs() {
   return clean.length ? clean : D.about.paragraphs;
 }
 
+// Admin-added content blocks (projects use their own record field; area
+// pages and About store theirs in the page content). Cleaned defensively:
+// only blocks with a heading, text or at least one bullet survive, so an
+// empty/absent list renders nothing and the page stays exactly as built.
+// `position` says where on the page the block appears (see ContentBlocks);
+// a missing position means "end", matching blocks saved before positions
+// existed.
+function resolveBlocks(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const b of list) {
+    if (!b || typeof b !== "object") continue;
+    const heading = typeof b.heading === "string" ? b.heading.trim() : "";
+    const body = typeof b.body === "string" ? b.body.trim() : "";
+    const bullets = Array.isArray(b.bullets)
+      ? b.bullets.filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim())
+      : [];
+    if (!heading && !body && !bullets.length) continue;
+    const position = typeof b.position === "string" && b.position ? b.position : "end";
+    out.push({ heading, body, bullets, position });
+  }
+  return out;
+}
+
 function resolveAreas() {
   const out = {};
   for (const [slug, def] of Object.entries(D.areas)) {
-    out[slug] = { intro: pick(stored.areas?.[slug]?.intro, def.intro) };
+    out[slug] = {
+      intro: pick(stored.areas?.[slug]?.intro, def.intro),
+      blocks: resolveBlocks(stored.areas?.[slug]?.blocks),
+    };
   }
   return out;
 }
@@ -66,7 +93,7 @@ export const CONTENT = {
     whyYamuna: resolveWhyYamuna(),
   },
   areas: resolveAreas(),
-  about: { paragraphs: resolveParagraphs() },
+  about: { paragraphs: resolveParagraphs(), blocks: resolveBlocks(stored.about?.blocks) },
   contact: { intro: pick(stored.contact?.intro, D.contact.intro) },
   faqs: resolveFaqs(),
 };

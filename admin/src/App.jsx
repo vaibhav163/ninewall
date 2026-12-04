@@ -144,7 +144,102 @@ const emptyProject = {
   name: "", builder: "", city: "yamuna-expressway", area: "", location: "",
   type: "Residential", status: "Upcoming", config: "", price: "Price on Request",
   rera: "", verified: false, image: "", gallery: [], imageRepresentative: false,
+  seoTitle: "", seoDescription: "", blocks: [],
 };
+
+// ---- flexible content blocks -------------------------------------------
+// Blocks are how the team ADDS new sections to a page (project page, area
+// page, About page): each block has an optional heading, optional text,
+// optional bullet points, and a POSITION — where on the page the section
+// appears, so a new section can sit in the middle of a page, not only at
+// the end. Blocks at the same position appear in list order.
+// In the editor, bullets are typed as one-per-line text (bulletsText);
+// the API stores them as a list (bullets). These helpers convert between
+// the two shapes; fully empty blocks are dropped on save.
+const PROJECT_BLOCK_POSITIONS = [
+  ["after-overview", "After the About / overview text"],
+  ["after-gallery", "After the photo gallery"],
+  ["after-amenities", "After Features & Amenities"],
+  ["after-location", "After Location Advantages (before the FAQs)"],
+  ["end", "At the very end of the page"],
+];
+const PAGE_BLOCK_POSITIONS = [
+  ["after-intro", "Near the top — after the intro text"],
+  ["end", "At the end of the page"],
+];
+const blocksToEditor = (blocks) =>
+  (Array.isArray(blocks) ? blocks : []).map((b) => ({
+    heading: b?.heading || "",
+    body: b?.body || "",
+    bulletsText: (Array.isArray(b?.bullets) ? b.bullets : []).join("\n"),
+    position: b?.position || "end",
+  }));
+const blocksToApi = (blocks) =>
+  (Array.isArray(blocks) ? blocks : [])
+    .map((b) => ({
+      heading: String(b?.heading || "").trim(),
+      body: String(b?.body || "").trim(),
+      bullets: String(b?.bulletsText ?? (Array.isArray(b?.bullets) ? b.bullets.join("\n") : ""))
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      position: String(b?.position || "end"),
+    }))
+    .filter((b) => b.heading || b.body || b.bullets.length);
+
+// Convert the Page Content payload between API shape and editor shape
+// (only the blocks fields differ — area blocks + About blocks).
+function contentBlocksConvert(c, fn) {
+  const n = JSON.parse(JSON.stringify(c || {}));
+  if (n.areas && typeof n.areas === "object")
+    for (const slug of Object.keys(n.areas))
+      n.areas[slug] = { ...(n.areas[slug] || {}), blocks: fn(n.areas[slug]?.blocks) };
+  if (n.about && typeof n.about === "object") n.about.blocks = fn(n.about.blocks);
+  return n;
+}
+const contentToEditor = (c) => contentBlocksConvert(c, blocksToEditor);
+const contentToApi = (c) => contentBlocksConvert(c, blocksToApi);
+
+function BlocksEditor({ blocks, onChange, positions = PAGE_BLOCK_POSITIONS }) {
+  const list = Array.isArray(blocks) ? blocks : [];
+  const update = (i, field, v) => onChange(list.map((b, x) => (x === i ? { ...b, [field]: v } : b)));
+  const add = () => onChange([...list, { heading: "", body: "", bulletsText: "", position: "end" }]);
+  const remove = (i) => onChange(list.filter((_, x) => x !== i));
+  const move = (i, dir) => {
+    const j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    const next = [...list];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+  return (
+    <div>
+      {list.map((b, i) => (
+        <div key={i} style={{ border: "1px solid #dbe5f0", borderRadius: 8, padding: 10, marginBottom: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <b>Section {i + 1}</b>
+            <span style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => move(i, -1)} disabled={i === 0}>↑ Up</button>
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => move(i, 1)} disabled={i === list.length - 1}>↓ Down</button>
+              <button type="button" className="btn btn-danger btn-small" onClick={() => remove(i)}>Delete</button>
+            </span>
+          </div>
+          <label>Where should this section appear?</label>
+          <select value={b.position || "end"} onChange={(e) => update(i, "position", e.target.value)}>
+            {positions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+          <label>Heading <small>(optional)</small></label>
+          <input value={b.heading} onChange={(e) => update(i, "heading", e.target.value)} maxLength={200} placeholder="e.g. Price Details" />
+          <label>Text <small>(optional — leave a blank line between paragraphs)</small></label>
+          <textarea value={b.body} onChange={(e) => update(i, "body", e.target.value)} maxLength={6000} style={{ minHeight: 90 }} />
+          <label>Bullet Points <small>(optional — one point per line)</small></label>
+          <textarea value={b.bulletsText} onChange={(e) => update(i, "bulletsText", e.target.value)} style={{ minHeight: 64 }} placeholder="One point per line" />
+        </div>
+      ))}
+      <p><button type="button" className="btn btn-ghost btn-small" onClick={add}>+ Add Section</button></p>
+    </div>
+  );
+}
 
 function Projects({ user }) {
   const [items, setItems] = useState([]);
@@ -156,12 +251,21 @@ function Projects({ user }) {
   const load = useCallback(() => { api("/projects").then((d) => setItems(d.projects)).catch((e) => setErr(e.message)); }, []);
   useEffect(load, [load]);
   const openNew = () => { setForm(emptyProject); setEditing("new"); setErr(""); };
-  const openEdit = (p) => { setForm({ ...emptyProject, ...p, rera: p.rera || "", gallery: p.gallery || [] }); setEditing(p); setErr(""); };
+  const openEdit = (p) => {
+    setForm({
+      ...emptyProject, ...p,
+      rera: p.rera || "", gallery: p.gallery || [],
+      seoTitle: p.seoTitle || "", seoDescription: p.seoDescription || "",
+      blocks: blocksToEditor(p.blocks),
+    });
+    setEditing(p); setErr("");
+  };
   const save = async (e) => {
     e.preventDefault(); setErr("");
+    const body = { ...form, blocks: blocksToApi(form.blocks) };
     try {
-      if (editing === "new") await api("/projects", { method: "POST", body: form });
-      else await api(`/projects/${editing.slug}`, { method: "PUT", body: form });
+      if (editing === "new") await api("/projects", { method: "POST", body });
+      else await api(`/projects/${editing.slug}`, { method: "PUT", body });
       setMsg("Project saved. It will appear on the public website after the owner publishes.");
       setEditing(null); load();
     } catch (ex) { setErr(ex.message); }
@@ -229,6 +333,19 @@ function Projects({ user }) {
           <label className="checkbox-row"><input type="checkbox" checked={form.verified} onChange={(e) => set("verified", e.target.checked)} /> Details verified from official builder documents</label>
           <label className="checkbox-row"><input type="checkbox" checked={form.imageRepresentative} onChange={(e) => set("imageRepresentative", e.target.checked)} /> Photo is representative (not the actual project photo)</label>
           {editing !== "new" && <p><small>Page address (cannot change): /projects/{editing.slug}</small></p>}
+          <div style={{ borderTop: "1px solid #dbe5f0", marginTop: 14, paddingTop: 10 }}>
+            <h3 style={{ margin: "0 0 4px" }}>🔎 SEO (optional)</h3>
+            <p style={{ marginTop: 0 }}><small>The title and description Google shows for THIS project's page. <b>Leave blank to use the automatic text</b> — the page then keeps the title/description the website makes on its own.</small></p>
+            <label>SEO Title <small>({(form.seoTitle || "").length} characters — Google usually shows about 50–60)</small></label>
+            <input value={form.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} maxLength={200} placeholder="Blank = automatic title" />
+            <label>SEO Description <small>({(form.seoDescription || "").length} characters — Google usually shows about 150–160)</small></label>
+            <textarea value={form.seoDescription} onChange={(e) => set("seoDescription", e.target.value)} maxLength={500} style={{ minHeight: 64 }} placeholder="Blank = automatic description" />
+          </div>
+          <div style={{ borderTop: "1px solid #dbe5f0", marginTop: 14, paddingTop: 10 }}>
+            <h3 style={{ margin: "0 0 4px" }}>📄 Page Content Blocks</h3>
+            <p style={{ marginTop: 0 }}><small>Add new sections to this page — new heading, new text, price details, anything. Each section can go in the middle of the page or at the end — pick its place in "Where should this section appear?".</small></p>
+            <BlocksEditor blocks={form.blocks} onChange={(blocks) => set("blocks", blocks)} positions={PROJECT_BLOCK_POSITIONS} />
+          </div>
           <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button className="btn btn-rust" type="submit">Save Project</button>
             <button className="btn btn-ghost" type="button" onClick={() => setEditing(null)}>Cancel</button>
@@ -556,7 +673,7 @@ function PageContent() {
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { api("/content").then((d) => setContent(d.content || {})).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { api("/content").then((d) => setContent(contentToEditor(d.content || {}))).catch((e) => setErr(e.message)); }, []);
   const clone = (fn) => setContent((c) => { const n = JSON.parse(JSON.stringify(c || {})); fn(n); return n; });
   const setMeta = (map, key, field, v) => clone((n) => { n[map] = n[map] || {}; n[map][key] = { title: "", description: "", ...(n[map][key] || {}) }; n[map][key][field] = v; });
   const setHome = (field, v) => clone((n) => { n.home = n.home || {}; n.home[field] = v; });
@@ -567,7 +684,9 @@ function PageContent() {
     arr[i] = { title: "", text: "", ...arr[i] }; arr[i][field] = v;
     n.home.whyYamuna = arr;
   });
-  const setAreaIntro = (slug, v) => clone((n) => { n.areas = n.areas || {}; n.areas[slug] = { intro: v }; });
+  const setAreaIntro = (slug, v) => clone((n) => { n.areas = n.areas || {}; n.areas[slug] = { ...(n.areas[slug] || {}), intro: v }; });
+  const setAreaBlocks = (slug, blocks) => clone((n) => { n.areas = n.areas || {}; n.areas[slug] = { intro: "", ...(n.areas[slug] || {}), blocks }; });
+  const setAboutBlocks = (blocks) => clone((n) => { n.about = n.about || { paragraphs: [] }; n.about.blocks = blocks; });
   const setPara = (i, v) => clone((n) => { n.about = n.about || { paragraphs: [] }; n.about.paragraphs[i] = v; });
   const addPara = () => clone((n) => { n.about = n.about || { paragraphs: [] }; n.about.paragraphs = [...(n.about.paragraphs || []), ""]; });
   const delPara = (i) => clone((n) => { n.about.paragraphs = (n.about.paragraphs || []).filter((_, x) => x !== i); });
@@ -577,8 +696,8 @@ function PageContent() {
   const save = async () => {
     setBusy(true); setErr(""); setMsg("");
     try {
-      const d = await api("/content", { method: "PUT", body: { content } });
-      setContent(d.content);
+      const d = await api("/content", { method: "PUT", body: { content: contentToApi(content) } });
+      setContent(contentToEditor(d.content));
       setMsg("Content saved. It will appear on the public website after the owner publishes.");
     } catch (e) { setErr(e.message); }
     setBusy(false);
@@ -645,12 +764,15 @@ function PageContent() {
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Area Pages — Intro Text</h3>
-        <p><small>The paragraph shown at the top of each area page, above its project list.</small></p>
+        <h3 style={{ marginTop: 0 }}>Area Pages — Intro Text &amp; Extra Sections</h3>
+        <p><small>The intro is the paragraph shown at the top of each area page, above its project list. Under it you can also <b>add new sections</b> to that area page — a new heading, text or bullet points, placed after the intro or at the end of the page.</small></p>
         {CITIES.map(([slug, name]) => (
-          <div key={slug}>
-            <label>{name}</label>
+          <div key={slug} style={{ borderTop: "1px solid #eef4fb", padding: "10px 0 4px" }}>
+            <b>{name}</b>
+            <label>Intro Text</label>
             <textarea value={(content.areas || {})[slug]?.intro || ""} onChange={(e) => setAreaIntro(slug, e.target.value)} maxLength={3000} />
+            <label>Extra Sections on the {name} Page</label>
+            <BlocksEditor blocks={(content.areas || {})[slug]?.blocks || []} onChange={(blocks) => setAreaBlocks(slug, blocks)} positions={PAGE_BLOCK_POSITIONS} />
           </div>
         ))}
       </div>
@@ -665,6 +787,9 @@ function PageContent() {
           </div>
         ))}
         <p><button type="button" className="btn btn-ghost btn-small" onClick={addPara}>+ Add Paragraph</button></p>
+        <h4>About Page — Extra Sections</h4>
+        <p><small>Add new sections to the About page — a new heading, text or bullet points, placed after the first paragraph or at the end of the page.</small></p>
+        <BlocksEditor blocks={content.about?.blocks || []} onChange={setAboutBlocks} positions={PAGE_BLOCK_POSITIONS} />
         <label>Contact Page — Intro Line</label>
         <textarea value={content.contact?.intro || ""} onChange={(e) => clone((n) => { n.contact = { intro: e.target.value }; })} maxLength={1000} style={{ minHeight: 56 }} />
       </div>

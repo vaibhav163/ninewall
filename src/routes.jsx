@@ -75,14 +75,20 @@ export function getRoute(path) {
   const projMatch = path.match(/^\/projects\/([a-z0-9-]+)$/);
   if (projMatch && bySlug[projMatch[1]]) {
     const p = bySlug[projMatch[1]];
-    const desc = `${p.name} by ${p.builder} at ${p.location}. ${p.type} project, status: ${p.status}. Price: ${p.price}. ${
+    const autoDesc = `${p.name} by ${p.builder} at ${p.location}. ${p.type} project, status: ${p.status}. Price: ${p.price}. ${
       p.rera ? `RERA: ${p.rera}.` : "RERA: verify on UP RERA portal."
     } Enquire with Ninewall Realty on +91 8799756026.`;
+    // Per-project SEO overrides from the admin panel (optional): a non-empty
+    // seoTitle / seoDescription on the project record wins; otherwise the
+    // automatic title/description above is used, exactly as before.
+    const desc = String(p.seoDescription || "").trim() || autoDesc;
+    const title =
+      String(p.seoTitle || "").trim() || `${p.name}, ${p.location} | ${p.price} — Ninewall Realty`;
     return {
       path,
       file: `projects/${p.slug}/index.html`,
       head: {
-        title: `${p.name}, ${p.location} | ${p.price} — Ninewall Realty`,
+        title,
         desc,
         path,
         ogImage: DOMAIN + p.image,

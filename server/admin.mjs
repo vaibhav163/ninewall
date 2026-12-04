@@ -116,6 +116,48 @@ export function registerAdmin(app) {
     });
   });
 
+  // ---- flexible content blocks (shared by projects, area pages, About) ----
+  // A block is { heading, body, bullets, position }: every part is optional,
+  // but a block with all three content parts empty is dropped. Blocks are
+  // how the team ADDS new sections to a page (new heading, new text, price
+  // details, offers…) without touching code. `position` chooses WHERE on
+  // the page the section appears — the team can drop a new section into
+  // the middle of a page, not only at the end. Blocks at the same position
+  // render in list order. Unknown/missing position falls back to "end",
+  // so pages whose blocks predate positions render exactly as before.
+  // Cleaned here so stored data is always sane.
+  const PROJECT_BLOCK_POSITIONS = ["after-overview", "after-gallery", "after-amenities", "after-location", "end"];
+  const PAGE_BLOCK_POSITIONS = ["after-intro", "end"];
+  const BLOCK_CAPS = { heading: 200, body: 6000, bullet: 300, bullets: 40, blocks: 20 };
+  function cleanBlocks(input, positions = PAGE_BLOCK_POSITIONS) {
+    if (input === undefined || input === null) return { blocks: [] };
+    if (!Array.isArray(input)) return { error: "blocks_must_be_a_list" };
+    if (input.length > BLOCK_CAPS.blocks) return { error: `blocks_max_${BLOCK_CAPS.blocks}` };
+    const out = [];
+    for (const b of input) {
+      if (!b || typeof b !== "object" || Array.isArray(b)) return { error: "block_must_be_an_object" };
+      const heading = typeof b.heading === "string" ? b.heading.trim() : "";
+      const body = typeof b.body === "string" ? b.body.trim() : "";
+      if (heading.length > BLOCK_CAPS.heading) return { error: "block_heading_too_long" };
+      if (body.length > BLOCK_CAPS.body) return { error: "block_body_too_long" };
+      const bullets = [];
+      if (b.bullets !== undefined && b.bullets !== null) {
+        if (!Array.isArray(b.bullets)) return { error: "block_bullets_must_be_a_list" };
+        for (const line of b.bullets) {
+          const s = typeof line === "string" ? line.trim() : "";
+          if (!s) continue;
+          if (s.length > BLOCK_CAPS.bullet) return { error: "block_bullet_too_long" };
+          bullets.push(s);
+        }
+        if (bullets.length > BLOCK_CAPS.bullets) return { error: `block_bullets_max_${BLOCK_CAPS.bullets}` };
+      }
+      if (!heading && !body && bullets.length === 0) continue; // fully empty block — drop it
+      const position = typeof b.position === "string" && positions.includes(b.position) ? b.position : "end";
+      out.push({ heading, body, bullets, position });
+    }
+    return { blocks: out };
+  }
+
   // ---------------- projects CRUD ----------------
   const readProjects = () => readJson("projects.json", []);
   function projectFromBody(body, existing = null) {
@@ -137,9 +179,24 @@ export function registerAdmin(app) {
     p.imageRepresentative = body.imageRepresentative !== undefined ? !!body.imageRepresentative : !!p.imageRepresentative;
     p.cityName = CITY_NAMES[p.city] || p.cityName || "";
     if (!p.area) p.area = p.location;
+    // Per-project SEO overrides (optional): blank = the page keeps its
+    // automatic title/description. Only set when the field is sent, so
+    // records that predate these fields stay untouched.
+    if (body.seoTitle !== undefined) p.seoTitle = String(body.seoTitle).trim().slice(0, 200);
+    if (body.seoDescription !== undefined) p.seoDescription = String(body.seoDescription).trim().slice(0, 500);
+    // Flexible page-content blocks (optional): extra sections for this
+    // project's page, each with a position on the page. Empty list = page
+    // exactly as before.
+    const blocksIn = body.blocks !== undefined ? body.blocks : p.blocks;
+    if (blocksIn !== undefined) {
+      const cleaned = cleanBlocks(blocksIn, PROJECT_BLOCK_POSITIONS);
+      if (cleaned.error) p.__blocksError = cleaned.error;
+      else p.blocks = cleaned.blocks;
+    }
     return p;
   }
   function validateProject(p) {
+    if (p.__blocksError) return p.__blocksError;
     if (!p.name) return "name_required";
     if (!p.builder) return "builder_required";
     if (!CITIES.includes(p.city)) return "city_must_be_one_of_the_5_areas";
@@ -157,6 +214,7 @@ export function registerAdmin(app) {
     const p = projectFromBody(req.body || {});
     const err = validateProject(p);
     if (err) return res.status(400).json({ ok: false, error: err });
+    delete p.__blocksError;
     p.slug = uniqueSlug(req.body.slug || p.name, projects);
     projects.push(p);
     writeJson("projects.json", projects);
@@ -170,6 +228,7 @@ export function registerAdmin(app) {
     const p = projectFromBody(req.body || {}, projects[i]);
     const err = validateProject(p);
     if (err) return res.status(400).json({ ok: false, error: err });
+    delete p.__blocksError;
     p.slug = projects[i].slug; // slug never changes on edit (URLs/SEO stay stable)
     projects[i] = p;
     writeJson("projects.json", projects);
@@ -299,12 +358,18 @@ export function registerAdmin(app) {
         if (!CITIES.includes(slug)) return { error: `unknown_area: ${slug}` };
         const intro = cleanStr(val?.intro ?? "", CAPS.intro);
         if (intro === null) return { error: `area_${slug}_intro_too_long_or_not_text` };
-        areas[slug] = { intro };
+        // Extra content blocks for the area page (positioned: after the
+        // intro or at the end of the page).
+        const areaBlocks = cleanBlocks(val?.blocks, PAGE_BLOCK_POSITIONS);
+        if (areaBlocks.error) return { error: `area_${slug}_blocks_invalid: ${areaBlocks.error}` };
+        areas[slug] = { intro, blocks: areaBlocks.blocks };
       }
     }
     out.areas = areas;
-    // About paragraphs
+    // About paragraphs + extra content blocks for the About page
+    // (positioned: after the first paragraph or at the end of the page)
     let paragraphs = [];
+    let aboutBlocks = { blocks: [] };
     if (b.about !== undefined) {
       if (!b.about || typeof b.about !== "object" || Array.isArray(b.about)) return { error: "about_must_be_an_object" };
       const list = b.about.paragraphs === undefined ? [] : b.about.paragraphs;
@@ -314,8 +379,10 @@ export function registerAdmin(app) {
         if (v === null) return { error: "about_paragraph_too_long_or_not_text" };
         paragraphs.push(v);
       }
+      aboutBlocks = cleanBlocks(b.about.blocks, PAGE_BLOCK_POSITIONS);
+      if (aboutBlocks.error) return { error: `about_blocks_invalid: ${aboutBlocks.error}` };
     }
-    out.about = { paragraphs };
+    out.about = { paragraphs, blocks: aboutBlocks.blocks };
     // Contact intro
     let contactIntro = "";
     if (b.contact !== undefined) {

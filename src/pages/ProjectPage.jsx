@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PROJECTS } from "../data/projects.js";
 import { CITIES } from "../data/catalog.js";
 import ProjectCard from "../components/ProjectCard.jsx";
+import ContentBlocks from "../components/ContentBlocks.jsx";
 import EnquiryForm from "../components/EnquiryForm.jsx";
 import { EmiCalculator } from "./HomePage.jsx";
 import { enquireProject } from "../components/Layout.jsx";
@@ -250,6 +251,8 @@ export default function ProjectPage({ p }) {
             If you are considering {p.name}, our desk can arrange a site visit, share the current price list on a call,
             and walk you through the RERA record and payment terms before you decide — no obligation to book.
           </p>
+          {/* Admin-added sections placed after the About / overview text. */}
+          <ContentBlocks blocks={p.blocks} position="after-overview" />
           <h2>Highlights</h2>
           <ul>
             <li>
@@ -278,6 +281,8 @@ export default function ProjectPage({ p }) {
               the area. For actual project photos, ask our desk on a call or during your site visit.
             </p>
           )}
+          {/* Admin-added sections placed after the photo gallery. */}
+          <ContentBlocks blocks={p.blocks} position="after-gallery" />
           <h2>Features &amp; Amenities</h2>
           <p className="small">
             Indicative — amenities vary by project; please confirm with the developer during your site visit.
@@ -289,6 +294,8 @@ export default function ProjectPage({ p }) {
               </li>
             ))}
           </ul>
+          {/* Admin-added sections placed after Features & Amenities. */}
+          <ContentBlocks blocks={p.blocks} position="after-amenities" />
           <h2>Price &amp; Payment Plans</h2>
           <p>
             {p.price === "Price on Request"
@@ -311,6 +318,9 @@ export default function ProjectPage({ p }) {
             surrounding development — rather than on brochure claims. Tell our desk what matters to you (commute,
             schools, rental demand or long-term holding) and we will walk you through how this location fits, honestly.
           </p>
+          {/* Admin-added sections placed after Location Advantages,
+              before the FAQs. */}
+          <ContentBlocks blocks={p.blocks} position="after-location" />
           <h2>Frequently Asked Questions</h2>
           <div className="faq-list">
             {projectFaqs(p).map((f) => (
@@ -320,6 +330,10 @@ export default function ProjectPage({ p }) {
               </details>
             ))}
           </div>
+          {/* Extra sections added from the admin panel for THIS project
+              (heading / text / bullets) placed at the end of the page.
+              Empty list renders nothing. */}
+          <ContentBlocks blocks={p.blocks} position="end" />
         </div>
         <aside className="proj-side">
           <div className="sticky-form">

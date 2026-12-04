@@ -4,6 +4,7 @@ import { PROJECTS } from "../data/projects.js";
 import { CITIES, BUILDERS } from "../data/catalog.js";
 import { NEWS, BLOGS, EVENTS } from "../data/editorial.js";
 import ProjectCard from "../components/ProjectCard.jsx";
+import ContentBlocks from "../components/ContentBlocks.jsx";
 import EnquiryForm from "../components/EnquiryForm.jsx";
 import { enquireProject } from "../components/Layout.jsx";
 import { SITE, DISCLAIMER } from "../config.js";
@@ -36,11 +37,17 @@ export function CityPage({ city }) {
       <h1>{city.h1}</h1>
       <p className="lead">{CONTENT.areas[city.slug].intro}</p>
       <p className="small">{list.length} projects listed · Prices as published by developers, otherwise Price on Request.</p>
+      {/* Extra sections added from the admin panel for THIS area page,
+          placed right after the intro (before the project list). */}
+      <ContentBlocks blocks={CONTENT.areas[city.slug].blocks} position="after-intro" />
       <div className="cards">
         {list.map((p) => (
           <ProjectCard key={p.slug} p={p} onEnquire={(proj) => enquireProject(proj.slug)} />
         ))}
       </div>
+      {/* Admin-added sections placed at the end of this area page.
+          Empty list renders nothing. */}
+      <ContentBlocks blocks={CONTENT.areas[city.slug].blocks} position="end" />
     </section>
   );
 }
@@ -195,8 +202,15 @@ export function AboutPage() {
       </nav>
       <h1>About Ninewall Realty Private Limited</h1>
       {CONTENT.about.paragraphs.map((para, i) => (
-        <p key={i}>{paraWithPhone(para)}</p>
+        <React.Fragment key={i}>
+          <p>{paraWithPhone(para)}</p>
+          {/* Admin-added sections placed after the first paragraph. */}
+          {i === 0 && <ContentBlocks blocks={CONTENT.about.blocks} position="after-intro" />}
+        </React.Fragment>
       ))}
+      {/* Admin-added sections placed at the end of the About page.
+          Empty list renders nothing. */}
+      <ContentBlocks blocks={CONTENT.about.blocks} position="end" />
     </section>
   );
 }
