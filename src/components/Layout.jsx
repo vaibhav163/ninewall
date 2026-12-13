@@ -32,43 +32,6 @@ function EnquiryModal({ project, onClose }) {
   );
 }
 
-function CookieConsent() {
-  const [show, setShow] = useState(false);
-  const [prefs, setPrefs] = useState(false);
-  useEffect(() => {
-    if (typeof window !== "undefined" && !localStorage.getItem("nw_cookie_consent")) setShow(true);
-  }, []);
-  if (!show) return null;
-  const save = (val) => {
-    localStorage.setItem("nw_cookie_consent", val);
-    setShow(false);
-  };
-  return (
-    <div className="cookie-bar" role="region" aria-label="Cookie consent">
-      <p>We use cookies to improve your experience and measure enquiries. See our Privacy Policy for details.</p>
-      {prefs ? (
-        <div className="cookie-actions">
-          <button className="btn btn-ghost" onClick={() => save("essential")}>
-            Essential only
-          </button>
-          <button className="btn btn-blue" onClick={() => save("all")}>
-            Accept all
-          </button>
-        </div>
-      ) : (
-        <div className="cookie-actions">
-          <button className="btn btn-ghost" onClick={() => setPrefs(true)}>
-            Preferences
-          </button>
-          <button className="btn btn-blue" onClick={() => save("all")}>
-            Accept
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function Layout({ children, popupProject = null }) {
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
@@ -321,7 +284,6 @@ export default function Layout({ children, popupProject = null }) {
       <LeadPopup project={popupProject} />
       <ChatBot />
       <EnquiryModal project={modal} onClose={() => setModal(null)} />
-      <CookieConsent />
       {toast && (
         <div className="toast" role="status">
           {toast}

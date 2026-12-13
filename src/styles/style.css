@@ -642,13 +642,7 @@ h2 { font-size: 1.8rem; font-weight: 800; }
 .wa-float:hover { filter: brightness(1.08); text-decoration: none; }
 .wa-float svg { width: 30px; height: 30px; }
 
-/* ===== Cookie / toast ===== */
-.cookie-bar {
-  position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 90;
-  max-width: 640px; margin: 0 auto; background: var(--panel2); border: 1px solid var(--line-strong);
-  border-radius: 12px; padding: 14px 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); color: var(--ink);
-}
-.cookie-actions { display: flex; gap: 8px; margin-top: 8px; }
+/* ===== Toast ===== */
 .toast {
   position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 120;
   background: var(--gold); color: #221a05; padding: 11px 18px; border-radius: 999px; font-weight: 700;
