@@ -2857,6 +2857,43 @@ export const PROJECTS = [
   "cityName": "Greater Noida"
  },
  {
+  "slug": "godrej-golf-reserve",
+  "name": "Godrej Golf Reserve",
+  "builder": "Godrej Properties",
+  "city": "greater-noida",
+  "area": "Sector DMIC-1, Delhi Mumbai Industrial Corridor, Greater Noida",
+  "location": "Sector DMIC-1, Delhi Mumbai Industrial Corridor, Greater Noida",
+  "type": "Residential",
+  "status": "New Launch",
+  "config": "1, 2 & 3 BHK residences",
+  "price": "Price on Request",
+  "possession": "October 2031 (as per developer)",
+  "rera": "UPRERAPRJ800585/12/2026",
+  "verified": true,
+  "gallery": [
+   "/images/projects/godrej-golf-reserve/gallery-1.webp",
+   "/images/projects/godrej-golf-reserve/gallery-2.webp"
+  ],
+  "image": "/images/projects/godrej-golf-reserve/hero.webp",
+  "imageRepresentative": false,
+  "cityName": "Greater Noida",
+  "seoTitle": "Godrej Golf Reserve (Godrej DMIC), Sector DMIC-1 Greater Noida | Price on Request — Ninewall Realty",
+  "seoDescription": "Godrej Golf Reserve — also marketed as Godrej DMIC / Godrej Global Business City — is a new launch 1, 2 & 3 BHK golf township by Godrej Properties at Sector DMIC-1, Delhi Mumbai Industrial Corridor, Greater Noida. Possession Oct 2031. RERA: UPRERAPRJ800585/12/2026. Price on Request — call 8799756026.",
+  "blocks": [
+   {
+    "heading": "Godrej DMIC / Godrej Global Business City — the same project",
+    "body": "Buyers also search for this project as Godrej DMIC and Godrej Global Business City. All three names point to the same Godrej Properties development: Godrej Golf Reserve at Sector DMIC-1 in the Delhi Mumbai Industrial Corridor (DMIC Integrated Industrial Township, IITGNL), Greater Noida.\n\nThe project is planned as a golf township with a 9-hole golf course at its heart, expansive green spaces and open landscapes. The developer lists possession in October 2031. Home sizes are available on request, and the price is shown as Price on Request because the developer has not published a single price we can quote here — our desk will share the current price list and availability on a call.",
+    "bullets": [
+     "1, 2 & 3 BHK residences — sizes on request",
+     "9-hole golf course township in the DMIC Integrated Industrial Township, Greater Noida",
+     "Possession listed by the developer: October 2031",
+     "UP RERA registration: UPRERAPRJ800585/12/2026"
+    ],
+    "position": "after-overview"
+   }
+  ]
+ },
+ {
   "slug": "godrej-majesty",
   "name": "Godrej Majesty",
   "builder": "Godrej Properties",

@@ -236,7 +236,7 @@ export default function ProjectPage({ p }) {
               </tr>
               <tr>
                 <th>Possession</th>
-                <td>On Request — as per developer / RERA record</td>
+                <td>{p.possession || "On Request — as per developer / RERA record"}</td>
               </tr>
             </tbody>
           </table>

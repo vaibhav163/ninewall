@@ -231,7 +231,7 @@ const EXPERIENCE = [
 
 const STEPS = [
   { icon: I.consult, title: "Client Consultation", text: "We understand your budget, family needs and investment horizon first." },
-  { icon: I.doc, title: "Tailored Shortlist", text: "A short list matched to your requirements from all 232 projects we cover — no spam listings." },
+  { icon: I.doc, title: "Tailored Shortlist", text: "A short list matched to your requirements from all 233 projects we cover — no spam listings." },
   { icon: I.home, title: "Site Visits", text: "Guided visits with our local Yamuna Expressway team, at your pace and schedule.", hl: true },
   { icon: I.shield, title: "Verification & Loan Help", text: "RERA verification, price-list checks and home-loan comparison before you commit." },
   { icon: I.support, title: "Booking & After-Support", text: "Booking paperwork support and updates long after the booking, until possession." },
