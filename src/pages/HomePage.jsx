@@ -1,13 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PROJECTS } from "../data/projects.js";
-import { CITIES, BUILDERS } from "../data/catalog.js";
+import { BLOGS } from "../data/editorial.js";
 import { CONTENT } from "../lib/site-content.js";
-import { NEWS, BLOGS, EVENTS } from "../data/editorial.js";
 import ProjectCard from "../components/ProjectCard.jsx";
 import { enquireProject } from "../components/Layout.jsx";
 import { SITE } from "../config.js";
-import { sendLead, track } from "../lib/lead.js";
+import { sendLead } from "../lib/lead.js";
 
 export function EmiCalculator() {
   const [amount, setAmount] = useState(5000000);
@@ -43,103 +42,84 @@ export function EmiCalculator() {
   );
 }
 
-/* ---------- small inline icons (white line style, currentColor) ---------- */
+const svg = (paths) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {paths}
+  </svg>
+);
 const I = {
-  consult: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.4" /><path d="M4.5 19.5c.6-3 2.8-4.5 5.5-4.5 1.5 0 2.8.5 3.8 1.4" /><path d="m15.5 12.5 2 2 3.5-3.8" /></svg>
-  ),
-  doc: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3.5h7L19 8v12.5H7z" /><path d="M14 3.5V8h5" /><path d="M9.8 12.5h4.4M9.8 16h4.4" /></svg>
-  ),
-  loan: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.5 12 4l8 5.5" /><path d="M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3.5 20.5h17" /></svg>
-  ),
-  support: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" /><circle cx="9" cy="11" r="2" /><path d="M6 16.5c.5-1.7 1.6-2.5 3-2.5s2.5.8 3 2.5M15.5 9.5H18M15.5 13H18" /></svg>
-  ),
-  home: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 11 8-7 8 7" /><path d="M6.5 9.5V20h11V9.5" /><path d="M10 20v-5h4v5" /></svg>
-  ),
-  shield: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.4 3 7.4 7 9 4-1.6 7-4.6 7-9V6z" /><path d="m9 11.8 2.2 2.2L15.5 9.5" /></svg>
-  ),
-  compare: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4.5H4.5v15H8M16 4.5h3.5v15H16" /><path d="M8 12h8" /></svg>
-  ),
-  pin: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.4-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.6 12 21 12 21Z" /><circle cx="12" cy="10.5" r="2.3" /></svg>
-  ),
-  filter: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5.5h16l-6.2 7.2v5.6l-3.6 1.7v-7.3z" /></svg>
-  ),
-  chat: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3.5-6.6L20 5l-.7 3.4c.4 1.1.7 2.3.7 3.6Z" /><path d="M8.5 11h7M8.5 14.5h4.5" /></svg>
-  ),
-  refresh: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 3.8v4h-4" /></svg>
-  ),
+  building: svg(<><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16" /><path d="M15 9h4v12" /><path d="M3 21h18" /><path d="M8 7h2M8 11h2M8 15h2M11 7h1M11 11h1M11 15h1" /></>),
+  shop: svg(<><path d="M4 10v10h16V10" /><path d="M3 6l1.5-3h15L21 6c0 2-1.5 3-3 3-1.2 0-2.2-.6-3-1.5C14.2 8.4 13.2 9 12 9S9.8 8.4 9 7.5C8.2 8.4 7.2 9 6 9 4.5 9 3 8 3 6Z" /><path d="M9 20v-6h6v6" /></>),
+  factory: svg(<><path d="M3 21V10l6 4v-4l6 4V6h6v15" /><path d="M3 21h18" /><path d="M7 17h2M12 17h2M17 17h2" /></>),
+  leaf: svg(<><path d="M5 19C5 10 12 4 20 4c0 9-5 15-13 15" /><path d="M5 19c3-6 7-9 11-11" /></>),
+  handshake: svg(<><path d="M3 12l4-4 5 5" /><path d="M21 12l-4-4-5 5" /><path d="M8 8l4-4 4 4" /><path d="M7 15l3 3a2 2 0 0 0 3 0l4-4" /></>),
+  loan: svg(<><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /><path d="M10 14h4M10 17h4" /></>),
+  compass: svg(<><circle cx="12" cy="12" r="9" /><path d="m15 9-2 5-4 1 2-5Z" /></>),
+  headset: svg(<><path d="M4 13a8 8 0 0 1 16 0" /><rect x="3" y="13" width="4" height="6" rx="2" /><rect x="17" y="13" width="4" height="6" rx="2" /><path d="M19 19a4 4 0 0 1-4 2h-2" /></>),
+  chat: svg(<><path d="M4 5h16v11H9l-5 4Z" /><path d="M8 10h8M8 13h5" /></>),
+  search: svg(<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>),
+  pin: svg(<><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z" /><circle cx="12" cy="10" r="2.6" /></>),
+  doc: svg(<><path d="M7 3h7l5 5v13H7Z" /><path d="M14 3v5h5" /><path d="m10 15 2 2 4-4" /></>),
+  key: svg(<><circle cx="8" cy="15" r="4.5" /><path d="m11.5 11.5 8-8M17 6l3 3M14.5 8.5l2.5 2.5" /></>),
+  plan: svg(<><rect x="4" y="4" width="16" height="16" /><path d="M4 12h8V4M12 12v8M12 16h8" /></>),
 };
 
-/* ---------- Grand Projects slider (real featured projects) ---------- */
-function grandText(p) {
-  const t = `${p.name} is a ${p.type.toLowerCase()} project by ${p.builder} at ${p.location}, listed as ${p.status.toLowerCase()} in our ${p.cityName} coverage.${
-    p.config ? ` It offers ${p.config}.` : ""
-  } Talk to our desk for the current price list, payment plan and a site visit.`;
-  return t.length > 240 ? t.slice(0, 237).trimEnd() + "…" : t;
-}
+const TABS = [
+  { label: "Residential", icon: "building", type: "Residential" },
+  { label: "Commercial", icon: "shop", type: "Commercial" },
+  { label: "Industrial", icon: "factory", type: "" },
+  { label: "Farmland", icon: "leaf", type: "" },
+];
 
-function GrandSlider({ slides }) {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused || slides.length < 2) return undefined;
-    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 6000);
-    return () => clearInterval(t);
-  }, [paused, slides.length]);
-  if (!slides.length) return null;
-  const p = slides[i];
-  const go = (d) => {
-    setPaused(true);
-    setI((v) => (v + d + slides.length) % slides.length);
-  };
+const STATUS_ORDER = { "New Launch": 0, Upcoming: 1, "Under Construction": 2, "Ready to Move": 3 };
+const byStatus = (a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
+const PINNED = ["eldeco-7-peaks-residences", "godrej-arden", "ace-verde"];
+const FILTERS = ["All Projects", "New Launch", "Under Construction", "Ready to Move"];
+
+const LOCATIONS = [
+  { name: "Noida", img: "/images/site/redesign/loc-0.webp", to: "/areas/noida" },
+  { name: "Greater Noida", img: "/images/site/redesign/loc-1.webp", to: "/areas/greater-noida" },
+  { name: "Yamuna Expressway", img: "/images/site/redesign/loc-2.webp", to: "/areas/yamuna-expressway" },
+  { name: "Gurugram", img: "/images/site/redesign/loc-3.webp", enquire: "Gurugram Projects" },
+  { name: "Ghaziabad", img: "/images/site/redesign/loc-4.webp", to: "/areas/ghaziabad" },
+];
+
+const SERVICES = [
+  ["handshake", "Property Consultation", "Compare homes by location, budget and layout."],
+  ["loan", "Home Loan Guidance", "Understand loan options and monthly payments."],
+  ["compass", "Vastu Consultation", "Review room placement and entrance direction."],
+  ["headset", "Customer Support", "Schedule site visits and get booking updates."],
+];
+
+const STEPS = [
+  ["chat", "Initial Consultation"],
+  ["search", "Property Shortlist"],
+  ["pin", "Site Visits"],
+  ["doc", "Booking & Paperwork"],
+  ["key", "Key Handover"],
+];
+
+const STATS = [
+  ["building", "6", "DEVELOPERS"],
+  ["pin", "5", "NCR LOCATIONS"],
+  ["loan", "4", "PROPERTY TYPES"],
+  ["headset", "4", "BUYER SERVICES"],
+  ["key", "5", "STEPS TO HANDOVER"],
+];
+
+function SectionHead({ eyebrow, title }) {
   return (
-    <div className="grand-wrap">
-      <div className="grand">
-        <img key={p.slug} src={p.image} alt={`${p.name} — ${p.imageRepresentative ? "representative photo" : "project photo"}`} />
-        <span className="grand-count">
-          {i + 1} / {slides.length}
-        </span>
-        <div className="grand-panel">
-          <h3>{p.name}</h3>
-          <p className="grand-loc">📍 {p.location}</p>
-          <p className="grand-desc">{grandText(p)}</p>
-          <div className="grand-chips">
-            {p.config ? <span>{p.config}</span> : null}
-            <span>{p.type}</span>
-            <span>{p.status}</span>
-          </div>
-          <span className="grand-price">{p.price}</span>
-          <br />
-          <Link className="btn btn-green" to={`/projects/${p.slug}`}>
-            View Project Details
-          </Link>
-        </div>
-        <div className="grand-nav">
-          <button type="button" aria-label="Previous project" onClick={() => go(-1)}>
-            ‹
-          </button>
-          <button type="button" aria-label="Next project" onClick={() => go(1)}>
-            ›
-          </button>
-        </div>
-      </div>
+    <div className="nw-sec-head">
+      <p className="nw-eyebrow">
+        <span aria-hidden="true" /> {eyebrow} <span aria-hidden="true" />
+      </p>
+      <h2>{title}</h2>
     </div>
   );
 }
 
-/* ---------- Contact band form (existing sendLead pipeline) ---------- */
-function ContactBandForm() {
-  const [f, setF] = useState({ first: "", last: "", phone: "", email: "", req: "", consent: true });
+function CallbackForm() {
+  const [f, setF] = useState({ name: "", phone: "", location: "", budget: "", message: "", consent: true });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
@@ -148,17 +128,17 @@ function ContactBandForm() {
   async function submit(e) {
     e.preventDefault();
     setError("");
-    const name = `${f.first} ${f.last}`.trim();
-    if (!name) return setError("Please enter your name.");
+    if (!f.name.trim()) return setError("Please enter your name.");
     if (!/^[6-9]\d{9}$/.test(f.phone.trim())) return setError("Please enter a valid 10-digit mobile number.");
     if (!f.consent) return setError("Please tick the consent box so we can contact you.");
     setBusy(true);
     const res = await sendLead({
-      name,
+      name: f.name.trim(),
       phone: f.phone.trim(),
-      email: f.email.trim(),
-      message: f.req.trim(),
-      project: "",
+      message: [f.location && `Preferred location: ${f.location}`, f.budget && `Budget: ${f.budget}`, f.message.trim()]
+        .filter(Boolean)
+        .join(" · "),
+      project: "Callback Request",
       sourcePage: typeof window !== "undefined" ? window.location.pathname : "",
     });
     setBusy(false);
@@ -166,501 +146,342 @@ function ContactBandForm() {
       try {
         sessionStorage.setItem("nw_lead_done", "1");
       } catch (err) {
-        /* sessionStorage unavailable */
+        /* ignore */
       }
       setDone(true);
     } else {
       setWaFallback(res.whatsapp);
     }
   }
-  if (done) {
+  if (done)
     return (
-      <div className="form-done" role="status">
-        <b>Thank you!</b> Your request has been sent — our desk will call you back shortly.
+      <div className="callback-card">
+        <div className="form-done" role="status">
+          <b>Thank you!</b> Your callback request has been sent — our desk will call you shortly.
+        </div>
       </div>
     );
-  }
   return (
-    <form className="contact-form" onSubmit={submit} noValidate>
-      <label>
-        First Name
-        <input value={f.first} onChange={set("first")} placeholder="First Name" autoComplete="given-name" />
-      </label>
-      <label>
-        Last Name
-        <input value={f.last} onChange={set("last")} placeholder="Last Name" autoComplete="family-name" />
-      </label>
-      <label>
-        Phone
-        <input value={f.phone} onChange={set("phone")} placeholder="+91 …" inputMode="numeric" autoComplete="tel" />
-      </label>
-      <label>
-        Email
-        <input value={f.email} onChange={set("email")} placeholder="Email" type="email" autoComplete="email" />
-      </label>
-      <label className="full">
-        Your Requirement
-        <textarea value={f.req} onChange={set("req")} rows="3" placeholder="Type here… e.g. 3 BHK on Yamuna Expressway, site visit this weekend" />
-      </label>
-      <label className="consent full">
-        <input type="checkbox" checked={f.consent} onChange={set("consent")} />
-        <span>I agree to be contacted by Ninewall Realty over call, SMS, email and WhatsApp, overriding DNC/NDNC registration.</span>
-      </label>
-      {error && <p className="form-error full">{error}</p>}
-      <button className="submit-btn" type="submit" disabled={busy}>
-        {busy ? "Sending…" : "➤ Send Request"}
-      </button>
-      {waFallback && (
-        <p className="form-error full">
-          We could not send the form right now.{" "}
-          <a href={waFallback} target="_blank" rel="noreferrer">
-            Send it on WhatsApp instead →
-          </a>
-        </p>
-      )}
+    <form className="callback-card" onSubmit={submit} noValidate>
+      <h3>
+        Request a Callback <span className="callback-chat" aria-hidden="true">{I.chat}</span>
+      </h3>
+      <p className="callback-sub">Tell us what you&rsquo;re looking for.</p>
+      <div className="callback-grid">
+        <label className="fld">
+          <span className="sr-only">Full Name</span>
+          <input value={f.name} onChange={set("name")} placeholder="Full Name" autoComplete="name" />
+        </label>
+        <label className="fld">
+          <span className="sr-only">Mobile Number</span>
+          <span className="phone-input">
+            <em>+91</em>
+            <input value={f.phone} onChange={set("phone")} placeholder="Mobile Number" inputMode="numeric" autoComplete="tel" />
+          </span>
+        </label>
+        <label className="fld">
+          <span className="sr-only">Preferred Location</span>
+          <select value={f.location} onChange={set("location")}>
+            <option value="">Preferred Location</option>
+            {["Noida", "Greater Noida", "Yamuna Expressway", "Gurugram", "Ghaziabad", "Delhi"].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label className="fld">
+          <span className="sr-only">Budget</span>
+          <select value={f.budget} onChange={set("budget")}>
+            <option value="">Budget</option>
+            {["Under ₹1 Cr", "₹1–2 Cr", "₹2–3 Cr", "₹3–5 Cr", "Above ₹5 Cr"].map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+        </label>
+        <label className="fld full">
+          <span className="sr-only">Your message (optional)</span>
+          <textarea value={f.message} onChange={set("message")} placeholder="Your message (optional)" rows="3" />
+        </label>
+        <label className="consent full">
+          <input type="checkbox" checked={f.consent} onChange={set("consent")} />
+          <span>I agree to be contacted by Ninewall Realty over call, SMS, email and WhatsApp.</span>
+        </label>
+        {error && <p className="form-error full">{error}</p>}
+        {waFallback && (
+          <p className="form-error full">
+            We could not send the form right now.{" "}
+            <a href={waFallback} target="_blank" rel="noreferrer">
+              Send it on WhatsApp instead →
+            </a>
+          </p>
+        )}
+        <button className="submit-btn full" type="submit" disabled={busy}>
+          {busy ? "Sending…" : "Request a Callback →"}
+        </button>
+      </div>
     </form>
   );
 }
 
-const EXPERIENCE = [
-  { icon: I.consult, title: "Property Consultation", text: "Tell us your budget, purpose and timeline first — we understand what you actually need before showing a single project." },
-  { icon: I.doc, title: "RERA & Document Checks", text: "RERA record, price list and payment terms checked with you from official documents before any booking decision." },
-  { icon: I.loan, title: "Home Loan Assistance", text: "Help comparing home-loan offers and paperwork through our banking partners — final loan terms stay between you and the bank." },
-  { icon: I.support, title: "Post-Purchase Support", text: "Booking paperwork support, project updates and a desk that still answers your call after the booking is done." },
-];
-
-const STEPS = [
-  { icon: I.consult, title: "Client Consultation", text: "We understand your budget, family needs and investment horizon first." },
-  { icon: I.doc, title: "Tailored Shortlist", text: "A short list matched to your requirements from all 233 projects we cover — no spam listings." },
-  { icon: I.home, title: "Site Visits", text: "Guided visits with our local Yamuna Expressway team, at your pace and schedule.", hl: true },
-  { icon: I.shield, title: "Verification & Loan Help", text: "RERA verification, price-list checks and home-loan comparison before you commit." },
-  { icon: I.support, title: "Booking & After-Support", text: "Booking paperwork support and updates long after the booking, until possession." },
-];
-
-const WHY_CHOOSE = [
-  { icon: I.doc, title: "Prices In Writing", tag: "No Invented Numbers", text: "Prices exactly as published by the developer — Price on Request where nothing is published, never a made-up figure." },
-  { icon: I.shield, title: "RERA First", tag: "Verify Before You Book", text: "RERA details printed only from official builder documents, with a plain note where you should verify on the UP RERA portal yourself." },
-  { icon: I.compare, title: "Every Builder Compared", tag: "Not One Builder's Stock", text: "Projects from every major builder active in our areas, compared side by side — so the shortlist serves you, not a sales target." },
-  { icon: I.pin, title: "A Team On The Corridor", tag: "Yamuna Expressway Based", text: "Our main team works on the Yamuna Expressway — site visits and ground-level guidance from people who know the sectors." },
-];
-
-// Card photos for the "Why Yamuna Expressway?" section — the card titles and
-// text are editable in the admin panel (CONTENT.home.whyYamuna, same order);
-// photos and alt text stay in code.
-const WHY_YAMUNA_MEDIA = [
-  { img: "/images/projects/gaur-aero-suites/hero.webp", alt: "Residential project near Jewar Airport on the Yamuna Expressway" },
-  { img: "/images/site/rep-3.webp", alt: "Wide expressway-side avenue lined with residential towers" },
-  { img: "/images/site/rep-5.webp", alt: "Residential towers at sunset along the Yamuna Expressway corridor" },
-  { img: "/images/site/rep-1.webp", alt: "Residential building at street level on the Yamuna Expressway corridor" },
-];
-
-const SEARCH_TABS = [
-  ["", "All"],
-  ["Residential", "Residential"],
-  ["Commercial", "Commercial"],
-  ["Plots", "Plots"],
-];
-
 export default function HomePage() {
   const navigate = useNavigate();
+  const [tab, setTab] = useState(TABS[0]);
   const [q, setQ] = useState("");
-  const [city, setCity] = useState("");
-  const [type, setType] = useState("");
-  const [insight, setInsight] = useState("blogs");
-  const featured = PROJECTS.filter((p) => p.city === "yamuna-expressway").slice(0, 6);
-  const latest = PROJECTS.filter((p) => p.status === "New Launch" || p.status === "Upcoming").slice(0, 6);
-  const grandSlides = useMemo(() => {
-    const yamuna = PROJECTS.filter((p) => p.city === "yamuna-expressway");
-    const priced = yamuna.filter((p) => p.price !== "Price on Request" && !p.imageRepresentative);
-    const rest = yamuna.filter((p) => !priced.includes(p));
-    return [...priced, ...rest].slice(0, 4);
-  }, []);
+  const [filter, setFilter] = useState("All Projects");
+  const trackRef = useRef(null);
+  const blogRef = useRef(null);
+
+  const featured = useMemo(() => {
+    let list;
+    if (filter === "All Projects") {
+      const pinned = PINNED.map((s) => PROJECTS.find((p) => p.slug === s)).filter(Boolean);
+      const rest = PROJECTS.filter((p) => !PINNED.includes(p.slug)).sort(byStatus);
+      list = [...pinned, ...rest];
+    } else {
+      list = PROJECTS.filter((p) => p.status === filter).sort(byStatus);
+    }
+    return list.slice(0, 12);
+  }, [filter]);
+
   const search = (e) => {
     e.preventDefault();
+    if (!tab.type) {
+      enquireProject(`${tab.label} Enquiry`);
+      return;
+    }
     const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (city) params.set("city", city);
-    if (type) params.set("type", type);
+    if (q.trim()) params.set("q", q.trim());
+    params.set("type", tab.type);
     navigate(`/projects?${params.toString()}`);
   };
-  const yamunaCount = PROJECTS.filter((p) => p.city === "yamuna-expressway").length;
+  const scrollBy = (ref, dir) => {
+    if (ref.current) ref.current.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: "smooth" });
+  };
+
   return (
     <>
-      <section className="hero">
-        <div className="hero-media" aria-hidden="true">
-          <img className="hero-poster-img" src={SITE.images.heroPoster} alt="" />
-          <video className="hero-video" autoPlay muted loop playsInline preload="metadata" poster={SITE.images.heroPoster}>
-            <source src={SITE.images.heroVideoWebm} type="video/webm" />
-            <source src={SITE.images.heroVideoMp4} type="video/mp4" />
-          </video>
-          <div className="hero-shade" />
-        </div>
-        <div className="hero-inner">
-          <p className="hero-kicker">Ninewall Realty · Yamuna Expressway &amp; Delhi NCR</p>
+      {/* ===== Hero (reference 1) ===== */}
+      <section className="nw-hero">
+        <div className="nw-hero-inner">
           <h1>
-            {CONTENT.home.heroHeading}
-            <span className="gold-line">{CONTENT.home.heroHeadingAccent}</span>
+            REAL ESTATE CONSULTANTS
+            <span>IN DELHI NCR</span>
           </h1>
-          <p className="hero-sub2">{CONTENT.home.heroTagline}</p>
-          <p className="hero-sub">{CONTENT.home.heroSubheading}</p>
-          <form className="hero-search" onSubmit={search}>
-            <div className="hero-tabs" role="tablist" aria-label="Property type">
-              {SEARCH_TABS.map(([v, label]) => (
-                <button
-                  key={label}
-                  type="button"
-                  role="tab"
-                  aria-selected={type === v}
-                  className={type === v ? "hero-tab active" : "hero-tab"}
-                  onClick={() => setType(v)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="hero-search-row">
-              <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
-                <option value="">All Areas</option>
-                {CITIES.map((c) => (
-                  <option key={c.slug} value={c.slug}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type keywords… try 'Sector 22D', '3 BHK' or 'ACE'" aria-label="Search" />
-              <button className="btn btn-gold" type="submit">
-                Search Now
+          <p className="nw-hero-sub">Explore properties in Noida, Greater Noida and Gurugram</p>
+          <div className="nw-tabs" role="tablist" aria-label="Property type">
+            {TABS.map((t) => (
+              <button
+                key={t.label}
+                type="button"
+                role="tab"
+                aria-selected={tab.label === t.label}
+                className={tab.label === t.label ? "nw-tab active" : "nw-tab"}
+                onClick={() => setTab(t)}
+              >
+                <span className="nw-tab-icon">{I[t.icon]}</span> {t.label}
               </button>
-            </div>
-          </form>
-          <div className="chips">
-            <span>Popular:</span>
-            {["Sector 22D", "Jewar Airport", "Sector 150 Noida", "Pari Chowk", "Siddharth Vihar", "Plots"].map((c) => (
-              <Link key={c} className="chip" to={`/projects?q=${encodeURIComponent(c.split(" ").slice(-1)[0] === "Noida" ? "Sector 150" : c)}`}>
-                {c}
-              </Link>
             ))}
           </div>
-          <div className="hero-stats" aria-label="Ninewall Realty in numbers">
-            <div className="hero-stat">
-              <b>{PROJECTS.length}</b>
-              <span>Projects Listed</span>
-            </div>
-            <div className="hero-stat">
-              <b>{yamunaCount}</b>
-              <span>Yamuna Expressway Projects</span>
-            </div>
-            <div className="hero-stat">
-              <b>{CITIES.length}</b>
-              <span>Areas Covered</span>
-            </div>
-            <div className="hero-stat">
-              <b>{BUILDERS.length}</b>
-              <span>Builder Partners</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="partners-strip" aria-label="Builders we work with">
-        <p className="sec-eyebrow">Our Elite Partners</p>
-        <div className="partner-names">
-          {BUILDERS.map((b) => (
-            <Link key={b.name} to="/builders" aria-label={b.name}>
-              <span>{b.name}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="section alt">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Featured Projects</p>
-          <h2>Explore Featured Projects</h2>
-          <p className="lead">Handpicked projects on the Yamuna Expressway — our home corridor — with prices and RERA notes shown exactly as published.</p>
-        </div>
-        <div className="cards">
-          {featured.map((p) => (
-            <ProjectCard key={p.slug} p={p} onEnquire={(proj) => enquireProject(proj.slug)} />
-          ))}
-        </div>
-        <p className="center">
-          <Link className="btn btn-green" to="/projects">
-            View All {PROJECTS.length} Projects →
-          </Link>
-        </p>
-      </section>
-
-      <section className="section">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Just In</p>
-          <h2>Latest &amp; Upcoming Projects</h2>
-        </div>
-        <div className="cards">
-          {latest.map((p) => (
-            <ProjectCard key={p.slug} p={p} onEnquire={(proj) => enquireProject(proj.slug)} />
-          ))}
-        </div>
-      </section>
-
-      <section className="section alt">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Explore Areas</p>
-          <h2>Take a Stroll Around Your Surroundings</h2>
-        </div>
-        <div className="city-cards">
-          {CITIES.map((c) => {
-            const first = PROJECTS.find((p) => p.city === c.slug && !p.imageRepresentative) || PROJECTS.find((p) => p.city === c.slug);
-            const count = PROJECTS.filter((p) => p.city === c.slug).length;
-            return (
-              <Link className="city-card" key={c.slug} to={`/areas/${c.slug}`}>
-                <img src={first?.image} alt={c.name} height="190" loading="lazy" />
-                <span className="city-card-body">
-                  <b>{c.name}</b>
-                  <span className="city-pill">{count} Projects Listed</span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Experience Excellence</p>
-          <h2>Our Experience</h2>
-          <p className="lead">One desk from your first call to possession — this is what working with Ninewall actually includes.</p>
-        </div>
-        <div className="exp-grid">
-          {EXPERIENCE.map((s) => (
-            <div className="exp-item" key={s.title}>
-              <div className="exp-circle">{s.icon}</div>
-              <b>{s.title}</b>
-              <p>{s.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section alt">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Grand Projects</p>
-          <h2>Your Gateway to Premium Living &amp; Investment</h2>
-        </div>
-        <GrandSlider slides={grandSlides} />
-      </section>
-
-      <section className="section">
-        <div className="sec-head">
-          <p className="sec-eyebrow">How Ninewall Works</p>
-          <h2>From Planning to Possession</h2>
-        </div>
-        <div className="steps">
-          {STEPS.map((s, i) => (
-            <div className={s.hl ? "step hl" : "step"} key={s.title}>
-              <div className="step-circle">
-                <span className="step-num">{i + 1}</span>
-                {s.icon}
-              </div>
-              <b>{s.title}</b>
-              <p>{s.text}</p>
-            </div>
-          ))}
-        </div>
-        <div className="stats-band" aria-label="Projects by area">
-          {CITIES.map((c) => (
-            <div className="sb-cell" key={c.slug}>
-              <b>{PROJECTS.filter((p) => p.city === c.slug).length}</b>
-              <span>{c.name} Projects</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section alt">
-        <div className="sec-head">
-          <p className="sec-eyebrow">The Corridor</p>
-          <h2>Why Yamuna Expressway?</h2>
-        </div>
-        <div className="why-grid">
-          {CONTENT.home.whyYamuna.map((w, i) => (
-            <div className="why-card" key={w.title}>
-              <img src={WHY_YAMUNA_MEDIA[i].img} alt={WHY_YAMUNA_MEDIA[i].alt} height="140" loading="lazy" />
-              <div className="why-body">
-                <b>{w.title}</b>
-                <p>{w.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Client Promises</p>
-          <h2>Why Clients Choose Ninewall</h2>
-          <p className="lead">No star ratings, no borrowed quotes — just the promises we work by, in writing.</p>
-        </div>
-        <div className="why-choose-grid">
-          {WHY_CHOOSE.map((w) => (
-            <div className="wc-card" key={w.title}>
-              <span className="wc-avatar">{w.icon}</span>
-              <b>{w.title}</b>
-              <span className="wc-tag">{w.tag}</span>
-              <p>{w.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section two-col">
-        <EmiCalculator />
-        <div className="promise-box">
-          <h3>The Ninewall Promise</h3>
-          <ul className="promise-list">
-            <li><span aria-hidden="true">✓</span> Prices exactly as published by the developer — Price on Request where nothing is published, never an invented number.</li>
-            <li><span aria-hidden="true">✓</span> RERA details printed only from official builder documents, with a plain note where you should verify on the UP RERA portal yourself.</li>
-            <li><span aria-hidden="true">✓</span> Projects from every major builder in our areas — compared side by side, not just one builder's stock.</li>
-            <li><span aria-hidden="true">✓</span> A local team on the Yamuna Expressway for site visits and ground-level guidance.</li>
-          </ul>
-        </div>
-      </section>
-
-      <section className="contact-band">
-        <div className="contact-band-bg" aria-hidden="true">
-          <img src="/images/site/rep-3.webp" alt="" loading="lazy" />
-        </div>
-        <div className="contact-band-inner">
-          <div className="contact-form-card">
-            <p>We will respond as soon as we receive your message.</p>
-            <ContactBandForm />
-          </div>
-          <div className="contact-side">
-            <h2>Talk to a property desk that shows its working.</h2>
-            <p>
-              Tell us what you are looking for and our Yamuna Expressway team will call back with a short, honest
-              shortlist — current prices, RERA status and site-visit options, with nothing dressed up.
+          <form className="nw-search" onSubmit={search} role="search">
+            <label className="sr-only" htmlFor="nw-search-input">
+              Search by project, builder or location
+            </label>
+            <input
+              id="nw-search-input"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search by project, builder or location"
+            />
+            <button type="submit" className="btn btn-green">
+              {I.search} Search Now
+            </button>
+          </form>
+          {!tab.type && (
+            <p className="nw-hero-note">
+              We don&rsquo;t list {tab.label.toLowerCase()} projects online yet — search and our desk will call you
+              with current options.
             </p>
-            <div className="contact-feats">
-              <div className="contact-feat">
-                <span className="cf-icon">{I.refresh}</span>
-                <b>Updated Projects</b>
-              </div>
-              <div className="contact-feat">
-                <span className="cf-icon">{I.filter}</span>
-                <b>Smart Filters</b>
-              </div>
-              <div className="contact-feat">
-                <span className="cf-icon">{I.chat}</span>
-                <b>Straight Answers</b>
-              </div>
-            </div>
-            <div className="hero-ctas">
-              <a className="btn btn-white" href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "contact-band" })}>
-                ☎ Call {SITE.phoneDisplay}
-              </a>
-              <Link className="btn btn-gold" to="/contact">
-                Visit Contact Page
-              </Link>
-            </div>
-          </div>
+          )}
         </div>
+        <img className="nw-hero-skyline" src="/images/site/redesign/hero-skyline.webp" alt="" />
       </section>
 
-      <section className="section">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Our Insights</p>
-          <h2>Read Our Latest Guides &amp; Updates</h2>
-        </div>
-        <div className="insight-tabs" role="tablist" aria-label="Insights">
-          {[
-            ["blogs", "Blogs"],
-            ["news", "News"],
-            ["events", "Events"],
-          ].map(([v, label]) => (
-            <button key={v} type="button" role="tab" aria-selected={insight === v} className={insight === v ? "chip active" : "chip"} onClick={() => setInsight(v)}>
-              {label}
+      {/* ===== Featured (reference 2) ===== */}
+      <section className="nw-section nw-featured">
+        <SectionHead eyebrow="RESIDENTIAL PROJECTS" title="Explore Featured Properties in Delhi NCR" />
+        <div className="nw-pills" role="group" aria-label="Filter featured projects by status">
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              className={filter === f ? "nw-pill active" : "nw-pill"}
+              onClick={() => setFilter(f)}
+            >
+              {f}
             </button>
           ))}
         </div>
-        {insight === "blogs" && (
-          <div className="cards">
-            {BLOGS.slice(0, 3).map((b) => (
-              <article className="pcard insight-card" key={b.slug}>
-                {b.coverImage && (
-                  <Link className="ecard-img" to={`/blogs/${b.slug}`}>
-                    <img src={b.coverImage} alt="" loading="lazy" height="180" />
-                  </Link>
-                )}
-                <div className="pcard-body">
-                  <p className="insight-date">Posted on: {b.date || "Ninewall Realty Blog"}</p>
-                  <h3>
-                    <Link to={`/blogs/${b.slug}`}>{b.title}</Link>
-                  </h3>
-                  <p>{b.excerpt}</p>
-                  <Link className="btn-outline" to={`/blogs/${b.slug}`}>
-                    Read More
-                  </Link>
-                </div>
-              </article>
+        <div className="nw-carousel-wrap">
+          <button type="button" className="nw-arrow left" aria-label="Previous projects" onClick={() => scrollBy(trackRef, -1)}>
+            ‹
+          </button>
+          <div className="nw-carousel" ref={trackRef}>
+            {featured.map((p) => (
+              <ProjectCard key={p.slug} p={p} featured />
             ))}
           </div>
-        )}
-        {insight === "news" && (
-          <div className="cards">
-            {NEWS.slice(0, 3).map((n) => (
-              <article className="pcard insight-card" key={n.slug}>
-                {n.coverImage && (
-                  <Link className="ecard-img" to="/news">
-                    <img src={n.coverImage} alt="" loading="lazy" height="180" />
-                  </Link>
-                )}
-                <div className="pcard-body">
-                  <p className="insight-date">Posted on: {n.date || "Date to be announced"}</p>
-                  <h3>
-                    <Link to="/news">{n.title}</Link>
-                  </h3>
-                  <p>{n.excerpt}</p>
-                  <Link className="btn-outline" to="/news">
-                    Read More
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-        {insight === "events" && (
-          <div className="cards">
-            {EVENTS.slice(0, 3).map((e) => (
-              <article className="pcard insight-card" key={e.slug}>
-                <div className="pcard-body">
-                  <p className="insight-date">
-                    {e.date || "Date to be announced"} · {e.location}
-                  </p>
-                  <h3>
-                    <Link to="/events">{e.title}</Link>
-                  </h3>
-                  <p>{e.excerpt}</p>
-                  <Link className="btn-outline" to="/events">
-                    See Events
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+          <button type="button" className="nw-arrow right" aria-label="Next projects" onClick={() => scrollBy(trackRef, 1)}>
+            ›
+          </button>
+        </div>
         <p className="center">
-          <Link className="btn btn-ghost" to={insight === "blogs" ? "/blogs" : insight === "news" ? "/news" : "/events"}>
-            View All {insight === "blogs" ? "Blogs" : insight === "news" ? "News" : "Events"} →
+          <Link className="btn btn-gold nw-view-all" to="/projects">
+            View All Projects →
           </Link>
         </p>
       </section>
 
-      <section className="section alt">
-        <div className="sec-head">
-          <p className="sec-eyebrow">Good To Know</p>
-          <h2>Common Questions</h2>
+      {/* ===== Locations (reference 3) ===== */}
+      <section className="nw-section">
+        <SectionHead eyebrow="DELHI NCR" title="Explore Properties by Location" />
+        <div className="nw-locations">
+          {LOCATIONS.map((l) =>
+            l.to ? (
+              <Link key={l.name} className="nw-loc-card" to={l.to}>
+                <img src={l.img} alt="" loading="lazy" height="340" />
+                <span className="nw-loc-label">
+                  <span className="nw-loc-pin" aria-hidden="true">◎</span>
+                  <b>{l.name}</b>
+                  <span>
+                    View Projects <span aria-hidden="true">→</span>
+                  </span>
+                </span>
+              </Link>
+            ) : (
+              <button key={l.name} type="button" className="nw-loc-card" onClick={() => enquireProject(l.enquire)}>
+                <img src={l.img} alt="" loading="lazy" height="340" />
+                <span className="nw-loc-label">
+                  <span className="nw-loc-pin" aria-hidden="true">◎</span>
+                  <b>{l.name}</b>
+                  <span>
+                    View Projects <span aria-hidden="true">→</span>
+                  </span>
+                </span>
+              </button>
+            )
+          )}
         </div>
+      </section>
+
+      {/* ===== Services (reference 4) ===== */}
+      <section className="nw-section" id="services">
+        <SectionHead eyebrow="OUR SERVICES" title="How Ninewall Helps Homebuyers" />
+        <div className="nw-services">
+          {SERVICES.map(([icon, title, text]) => (
+            <div className="nw-service" key={title}>
+              <span className="nw-circle">{I[icon]}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ===== How it works (reference 5) ===== */}
+      <section className="nw-section">
+        <SectionHead eyebrow="HOW NINEWALL WORKS" title="From First Call to Key Handover" />
+        <ol className="nw-steps">
+          {STEPS.map(([icon, title], i) => (
+            <li className="nw-step" key={title}>
+              <span className="nw-circle">
+                <span className="nw-step-num">{i + 1}</span>
+                {I[icon]}
+              </span>
+              <h3>{title}</h3>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* ===== Callback (reference 6) ===== */}
+      <section className="nw-callback">
+        <div className="nw-callback-inner">
+          <CallbackForm />
+          <div className="nw-callback-side">
+            <p className="nw-eyebrow light">
+              <span aria-hidden="true" /> NINEWALL REALTY <span aria-hidden="true" />
+            </p>
+            <h2>Looking for a home in Delhi NCR?</h2>
+            <p>
+              Our advisors can help you compare projects, review floor plans and arrange site visits around your
+              schedule.
+            </p>
+            <div className="nw-callback-feats">
+              <span>{I.building} Project Shortlist</span>
+              <span>{I.plan} Layout Review</span>
+              <span>{I.pin} Site Visits</span>
+            </div>
+            <p className="nw-callback-call">
+              Or call us on{" "}
+              <a href={`tel:+${SITE.phoneIntl}`}>{SITE.phoneDisplay}</a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== Stats (reference 7) ===== */}
+      <section className="nw-stats" aria-label="Ninewall at a glance">
+        {STATS.map(([icon, num, label]) => (
+          <div className="nw-stat" key={label}>
+            <span className="nw-stat-icon">{I[icon]}</span>
+            <b>{num}</b>
+            <span>{label}</span>
+          </div>
+        ))}
+      </section>
+
+      {/* ===== Blogs (reference 8) ===== */}
+      <section className="nw-section">
+        <div className="nw-blog-head">
+          <SectionHead eyebrow="OUR BLOG" title="Read Our Latest Blogs" />
+          <span className="nw-blog-arrows">
+            <button type="button" className="nw-arrow small" aria-label="Previous blogs" onClick={() => scrollBy(blogRef, -1)}>
+              ‹
+            </button>
+            <button type="button" className="nw-arrow small" aria-label="Next blogs" onClick={() => scrollBy(blogRef, 1)}>
+              ›
+            </button>
+          </span>
+        </div>
+        <div className="nw-blogs" ref={blogRef}>
+          {BLOGS.slice(0, 4).map((b, i) => (
+            <article className="nw-blog-card" key={b.slug}>
+              <Link to={`/blogs/${b.slug}`}>
+                <img src={`/images/site/redesign/blog-${i}.webp`} alt="" loading="lazy" height="200" />
+              </Link>
+              <div className="nw-blog-body">
+                <p className="nw-blog-cat">{["LOCATION GUIDE", "HOME BUYING", "CONNECTIVITY", "BUYER CHECKLIST"][i]}</p>
+                <h3>
+                  <Link to={`/blogs/${b.slug}`}>{b.title}</Link>
+                </h3>
+                <p>{b.excerpt}</p>
+                <Link className="btn btn-green" to={`/blogs/${b.slug}`}>
+                  Read More →
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+        <p className="center">
+          <Link className="btn btn-gold nw-view-all" to="/blogs">
+            View All Blogs →
+          </Link>
+        </p>
+      </section>
+
+      {/* ===== FAQ (kept from existing homepage; matches FAQ schema) ===== */}
+      <section className="nw-section nw-faq">
+        <SectionHead eyebrow="QUESTIONS" title="Frequently Asked Questions" />
         <div className="faq-list">
           {CONTENT.faqs.map((f) => (
             <details key={f.q}>
@@ -668,29 +489,6 @@ export default function HomePage() {
               <p>{f.a}</p>
             </details>
           ))}
-        </div>
-      </section>
-
-      <section className="cta-band">
-        <div className="cta-band-inner">
-          <div>
-            <h2>Confused between projects? Talk to our team first.</h2>
-            <p>Free consultation, honest shortlist, site visits on the Yamuna Expressway and across NCR.</p>
-          </div>
-          <div className="hero-ctas">
-            <a className="btn btn-gold" href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "cta-band" })}>
-              Call {SITE.phoneDisplay}
-            </a>
-            <a
-              className="btn btn-wa"
-              href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am looking for a project. Please share details.")}`}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => track("click_whatsapp", { location: "cta-band" })}
-            >
-              WhatsApp Us
-            </a>
-          </div>
         </div>
       </section>
     </>

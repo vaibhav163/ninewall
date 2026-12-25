@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { SITE, DISCLAIMER } from "../config.js";
 import { PROJECTS } from "../data/projects.js";
-import { CITIES } from "../data/catalog.js";
+import { CITIES, BUILDERS } from "../data/catalog.js";
 import { LANDING_PAGES } from "../data/landing.js";
 import EnquiryForm from "./EnquiryForm.jsx";
 import LeadPopup from "./LeadPopup.jsx";
 import ChatBot from "./ChatBot.jsx";
 import { track } from "../lib/lead.js";
 
-function EnquiryModal({ project, onClose }) {
-  if (!project) return null;
-  const showPhoto = !project.imageRepresentative;
+function EnquiryModal({ modal, onClose }) {
+  if (!modal) return null;
+  const project = modal.project;
+  const title = project ? project.name : modal.title;
+  const showPhoto = project && !project.imageRepresentative;
   return (
-    <div className="popup-overlay" role="dialog" aria-modal="true" aria-label={`Enquire about ${project.name}`}>
+    <div className="popup-overlay" role="dialog" aria-modal="true" aria-label={`Enquire about ${title}`}>
       <div className="popup-card">
         <button className="popup-close" aria-label="Close" onClick={onClose}>
           ×
@@ -24,14 +26,18 @@ function EnquiryModal({ project, onClose }) {
           </div>
         )}
         <div className="popup-body">
-          <h3>{project.name}</h3>
-          <p className="popup-tag">{project.location} — share your details and our team will call you back.</p>
-          <EnquiryForm compact project={project.name} onDone={() => setTimeout(onClose, 2500)} />
+          <h3>{title}</h3>
+          <p className="popup-tag">
+            {project ? `${project.location} — ` : ""}share your details and our team will call you back.
+          </p>
+          <EnquiryForm compact project={project ? project.name : title} onDone={() => setTimeout(onClose, 2500)} />
         </div>
       </div>
     </div>
   );
 }
+
+const waLink = (text) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 
 export default function Layout({ children, popupProject = null, popupProjects = null }) {
   const [modal, setModal] = useState(null);
@@ -48,7 +54,8 @@ export default function Layout({ children, popupProject = null, popupProjects = 
   useEffect(() => {
     const handler = (e) => {
       const p = PROJECTS.find((x) => x.slug === e.detail);
-      if (p) setModal(p);
+      if (p) setModal({ project: p });
+      else if (typeof e.detail === "string" && e.detail) setModal({ title: e.detail });
     };
     const toastHandler = (e) => {
       setToast(e.detail);
@@ -61,56 +68,54 @@ export default function Layout({ children, popupProject = null, popupProjects = 
       window.removeEventListener("nw-toast", toastHandler);
     };
   }, []);
+  const close = () => setMenuOpen(false);
   return (
     <>
-      <div className="top-banner">
-        <div className="topbar-inner">
-          <p className="topbar-latest">
-            <span>RERA-Checked Projects</span> · Honest Prices · Yamuna Expressway Specialists
-          </p>
-          <p className="topbar-contact">
-            <span className="topbar-areas">Yamuna Expressway · Noida · Greater Noida · Ghaziabad · Delhi</span>
-            <a href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "topbar" })}>
-              ☎ {SITE.phoneDisplay}
-            </a>
-          </p>
-        </div>
-      </div>
       <header className="site-header">
-        <Link className="brand" to="/" onClick={() => setMenuOpen(false)}>
-          <span className="brand-badge">
-            <img src={SITE.images.logo} alt="Ninewall Realty Limited logo" height="44" />
-          </span>
+        <Link className="brand" to="/" onClick={close} aria-label="Ninewall Realty — Home">
+          <img className="brand-mark" src="/images/site/redesign/nw-logo.webp" alt="" height="46" />
+          <span className="brand-divider" aria-hidden="true" />
           <span className="brand-text">
-            <b>Ninewall Realty</b>
-            <small>Private Limited</small>
+            <b>NINEWALL</b>
+            <small>R E A L T Y</small>
           </span>
         </Link>
-        <nav className={`main-nav${menuOpen ? " open" : ""}`} aria-label="Main">
-          <Link to="/projects" onClick={() => setMenuOpen(false)}>Projects</Link>
-          <Link to="/areas/yamuna-expressway" onClick={() => setMenuOpen(false)}>Yamuna Expressway</Link>
-          <Link to="/areas/greater-noida" onClick={() => setMenuOpen(false)}>Greater Noida</Link>
-          <Link to="/areas/ghaziabad" onClick={() => setMenuOpen(false)}>Ghaziabad</Link>
-          <Link to="/builders" onClick={() => setMenuOpen(false)}>Builders</Link>
-          <Link to="/news" onClick={() => setMenuOpen(false)}>News</Link>
-          <Link to="/blogs" onClick={() => setMenuOpen(false)}>Blogs</Link>
-          <Link to="/events" onClick={() => setMenuOpen(false)}>Events</Link>
-          <Link to="/contact" onClick={() => setMenuOpen(false)}>Contact</Link>
+        <nav className="main-nav" aria-label="Main">
+          <NavLink to="/" end className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+            Home
+          </NavLink>
+          <span className="nav-drop">
+            <button type="button" className="nav-link nav-drop-btn" aria-haspopup="true">
+              Cities <span aria-hidden="true">⌄</span>
+            </button>
+            <span className="nav-menu" role="menu">
+              {CITIES.map((c) => (
+                <Link key={c.slug} to={`/areas/${c.slug}`} role="menuitem">
+                  {c.name}
+                </Link>
+              ))}
+              <button type="button" role="menuitem" onClick={() => enquireProject("Gurugram Projects")}>
+                Gurugram
+              </button>
+            </span>
+          </span>
+          <span className="nav-drop">
+            <button type="button" className="nav-link nav-drop-btn" aria-haspopup="true">
+              Projects <span aria-hidden="true">⌄</span>
+            </button>
+            <span className="nav-menu" role="menu">
+              <Link to="/projects" role="menuitem">All Projects</Link>
+              <Link to="/residential-projects" role="menuitem">Residential Projects</Link>
+              <Link to="/commercial-projects" role="menuitem">Commercial Projects</Link>
+              {LANDING_PAGES.filter((l) => l.slug.includes("bhk")).map((l) => (
+                <Link key={l.slug} to={l.path} role="menuitem">
+                  {l.label}
+                </Link>
+              ))}
+              <Link to="/builders" role="menuitem">Builders</Link>
+            </span>
+          </span>
         </nav>
-        <a
-          className="btn btn-ghost-light header-call"
-          href={`tel:+${SITE.phoneIntl}`}
-          onClick={() => track("click_call", { location: "header" })}
-        >
-          ☎ {SITE.phoneDisplay}
-        </a>
-        <button
-          className="btn btn-gold header-enquire"
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent("nw-enquire", { detail: PROJECTS[0].slug }))}
-        >
-          Enquire Now
-        </button>
         <button
           className="nav-toggle"
           type="button"
@@ -120,159 +125,168 @@ export default function Layout({ children, popupProject = null, popupProjects = 
         >
           {menuOpen ? "✕" : "☰"}
         </button>
-      </header>
-      {menuOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setMenuOpen(false)} />}
-      <main>{children}</main>
-      <footer className="site-footer">
-        <div className="footer-cta">
-          <div className="footer-cta-text">
-            <b>Talk to our Yamuna Expressway team</b>
-            <span>Site visits, honest prices and RERA-checked guidance — no obligation.</span>
-          </div>
-          <div className="footer-cta-actions">
-            <a
-              className="btn btn-gold"
-              href={`tel:+${SITE.phoneIntl}`}
-              onClick={() => track("click_call", { location: "footer" })}
-            >
+        <Link className="btn btn-green header-contact" to="/contact" onClick={close}>
+          Contact Us
+        </Link>
+        {menuOpen && (
+          <nav className="mobile-menu" aria-label="All pages">
+            <Link to="/" onClick={close}>Home</Link>
+            <Link to="/projects" onClick={close}>All Projects</Link>
+            {CITIES.map((c) => (
+              <Link key={c.slug} to={`/areas/${c.slug}`} onClick={close}>
+                Projects in {c.name}
+              </Link>
+            ))}
+            <button type="button" onClick={() => { close(); enquireProject("Gurugram Projects"); }}>
+              Gurugram Projects
+            </button>
+            {LANDING_PAGES.map((l) => (
+              <Link key={l.slug} to={l.path} onClick={close}>
+                {l.label}
+              </Link>
+            ))}
+            <Link to="/builders" onClick={close}>Builders</Link>
+            <Link to="/news" onClick={close}>News</Link>
+            <Link to="/blogs" onClick={close}>Blogs</Link>
+            <Link to="/events" onClick={close}>Upcoming Events</Link>
+            <Link to="/about" onClick={close}>About Us</Link>
+            <Link to="/contact" onClick={close}>Contact Us</Link>
+            <a href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "menu" })}>
               Call {SITE.phoneDisplay}
             </a>
-            <button
-              className="btn btn-ghost-light"
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent("nw-enquire", { detail: PROJECTS[0].slug }))}
-            >
-              Enquire →
-            </button>
-          </div>
-        </div>
+          </nav>
+        )}
+      </header>
+      {menuOpen && <div className="nav-backdrop" aria-hidden="true" onClick={close} />}
+      <main>{children}</main>
+      <footer className="site-footer">
         <div className="footer-grid">
           <div className="footer-brand">
-            <span className="brand-badge footer-logo">
-              <img src={SITE.images.logo} alt="Ninewall Realty Limited logo" height="52" />
+            <span className="footer-brand-row">
+              <img className="brand-mark footer-mark" src="/images/site/redesign/nw-logo.webp" alt="" height="46" />
+              <span className="brand-divider light" aria-hidden="true" />
+              <span className="brand-text light">
+                <b>NINEWALL</b>
+                <small>R E A L T Y</small>
+              </span>
             </span>
-            <b className="footer-brand-name">Ninewall Realty Private Limited</b>
-            <p>
-              Real estate advisory for the Yamuna Expressway corridor and across Noida, Greater Noida, Ghaziabad and
-              Delhi — honest prices, RERA notes, and a local team on the corridor.
+            <p>Real estate consultancy for homebuyers across Delhi NCR.</p>
+            <p className="footer-site">
+              <span aria-hidden="true">◎</span> www.ninewall.in
             </p>
             <p className="footer-contact-line">
               Call:{" "}
               <a href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "footer" })}>
                 {SITE.phoneDisplay}
               </a>
-              <br />
-              WhatsApp:{" "}
-              <a
-                href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am interested in a project. Please share details.")}`}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => track("click_whatsapp", { location: "footer" })}
-              >
-                Chat with us
-              </a>
-              <br />
-              Areas served: Yamuna Expressway · Noida · Greater Noida · Ghaziabad · Delhi
             </p>
-            <div className="footer-brand-actions">
-              <a className="btn btn-gold" href={`tel:+${SITE.phoneIntl}`}>
-                Call Now
-              </a>
-              <a
-                className="btn btn-wa"
-                href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am interested in a project. Please share details.")}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                WhatsApp
-              </a>
-            </div>
           </div>
           <nav aria-label="Quick links">
             <b>Quick Links</b>
             <ul>
               <li><Link to="/">Home</Link></li>
-              <li><Link to="/projects">All Projects</Link></li>
-              <li><Link to="/builders">Builders We Work With</Link></li>
               <li><Link to="/about">About Us</Link></li>
-              <li><Link to="/news">News</Link></li>
-              <li><Link to="/blogs">Blogs</Link></li>
-              <li><Link to="/events">Upcoming Events</Link></li>
-              <li><Link to="/contact">Contact</Link></li>
-              <li><Link to="/privacy-policy">Privacy Policy</Link></li>
+              <li><Link to="/projects">All Projects</Link></li>
+              <li><Link to="/#services">Our Services</Link></li>
+              <li><Link to="/blogs">Blog</Link></li>
+              <li><Link to="/contact">Contact Us</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label="Locations">
+            <b>Locations</b>
+            <ul>
+              <li><Link to="/areas/noida">Noida</Link></li>
+              <li><Link to="/areas/greater-noida">Greater Noida</Link></li>
+              <li><Link to="/areas/yamuna-expressway">Yamuna Expressway</Link></li>
               <li>
-                <a href="/admin">Admin Login</a>
+                <button type="button" className="footer-link-btn" onClick={() => enquireProject("Gurugram Projects")}>
+                  Gurugram
+                </button>
               </li>
+              <li><Link to="/areas/ghaziabad">Ghaziabad</Link></li>
+              <li><Link to="/areas/delhi">Delhi</Link></li>
             </ul>
           </nav>
-          <nav aria-label="Top areas">
-            <b>Top Areas</b>
+          <nav aria-label="Developers">
+            <b>Developers</b>
             <ul>
-              {CITIES.map((c) => (
-                <li key={c.slug}>
-                  <Link to={`/areas/${c.slug}`}>Projects in {c.name}</Link>
-                </li>
-              ))}
-              {PROJECTS.filter((p) => p.city === "yamuna-expressway")
-                .slice(0, 3)
-                .map((p) => (
-                  <li key={p.slug}>
-                    <Link to={`/projects/${p.slug}`}>{p.name}</Link>
-                  </li>
-                ))}
-            </ul>
-          </nav>
-          <nav aria-label="Popular searches">
-            <b>Popular Searches</b>
-            <ul>
-              {LANDING_PAGES.map((l) => (
-                <li key={l.slug}>
-                  <Link to={l.path}>{l.label}</Link>
+              {BUILDERS.map((b) => (
+                <li key={b.name}>
+                  <Link to={`/projects?builder=${encodeURIComponent(b.name)}`}>
+                    {b.name.replace(" Group", "").replace(" Properties", " Properties")}
+                  </Link>
                 </li>
               ))}
             </ul>
           </nav>
-          <nav aria-label="Contact us">
-            <b>Contact Us</b>
-            <ul>
-              <li>
-                Call:{" "}
-                <a href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "footer-contact" })}>
-                  {SITE.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                <a
-                  href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am interested in a project. Please share details.")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => track("click_whatsapp", { location: "footer-contact" })}
-                >
-                  Chat on WhatsApp
-                </a>
-              </li>
-              <li>Main team: Yamuna Expressway corridor</li>
-              <li>Open all days — call or WhatsApp any time</li>
-            </ul>
-          </nav>
+          <div className="footer-touch">
+            <b>Get in Touch</b>
+            <button
+              className="btn btn-gold footer-callback"
+              type="button"
+              onClick={() => enquireProject("Callback Request")}
+            >
+              ☎ Request a Callback
+            </button>
+            <button
+              className="btn btn-outline-light"
+              type="button"
+              onClick={() => enquireProject("Site Visit Booking")}
+            >
+              ▦ Book a Site Visit
+            </button>
+            <a
+              className="footer-wa"
+              href={waLink("Hi, I am interested in a project. Please share details.")}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => track("click_whatsapp", { location: "footer" })}
+            >
+              Chat on WhatsApp
+            </a>
+          </div>
+        </div>
+        <img className="footer-skyline" src="/images/site/redesign/footer-skyline.webp" alt="" loading="lazy" />
+        <div className="footer-more">
+          <Link to="/news">News</Link>
+          <Link to="/events">Upcoming Events</Link>
+          {LANDING_PAGES.map((l) => (
+            <Link key={l.slug} to={l.path}>
+              {l.label}
+            </Link>
+          ))}
+          <a href="/admin">Admin Login</a>
         </div>
         <div className="footer-bottom">
-          <p className="footer-copy">
-            © {new Date().getFullYear()} Ninewall Realty Private Limited. All rights reserved. · Made for buyers
-            across NCR.
+          <p className="disclaimer">
+            Disclaimer: Ninewall Realty is an independent real estate consultancy. Project details and prices are
+            subject to change. Please confirm them with the developer before booking. {DISCLAIMER}
           </p>
-          <p className="disclaimer">{DISCLAIMER}</p>
+          <div className="footer-legal">
+            <span>© {new Date().getFullYear()} Ninewall Realty. All rights reserved.</span>
+            <span className="footer-legal-links">
+              <Link to="/privacy-policy">Privacy Policy</Link> | <Link to="/privacy-policy">Terms of Use</Link>
+              <button
+                type="button"
+                className="back-top"
+                aria-label="Back to top"
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              >
+                ↑
+              </button>
+            </span>
+          </div>
         </div>
       </footer>
       <div className="sticky-trio">
         <a href={`tel:+${SITE.phoneIntl}`} onClick={() => track("click_call", { location: "sticky" })}>
           Call Now
         </a>
-        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("nw-enquire", { detail: PROJECTS[0].slug }))}>
+        <button type="button" onClick={() => enquireProject("General Enquiry")}>
           Enquire
         </button>
         <a
-          href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am interested in a project. Please share details.")}`}
+          href={waLink("Hi, I am interested in a project. Please share details.")}
           target="_blank"
           rel="noreferrer"
           onClick={() => track("click_whatsapp", { location: "sticky" })}
@@ -282,7 +296,7 @@ export default function Layout({ children, popupProject = null, popupProjects = 
       </div>
       <a
         className="wa-float"
-        href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent("Hi, I am interested in a project. Please share details.")}`}
+        href={waLink("Hi, I am interested in a project. Please share details.")}
         target="_blank"
         rel="noreferrer"
         aria-label="Chat with Ninewall Realty on WhatsApp"
@@ -294,7 +308,7 @@ export default function Layout({ children, popupProject = null, popupProjects = 
       </a>
       <LeadPopup project={popupProject} projects={popupProjects} />
       <ChatBot />
-      <EnquiryModal project={modal} onClose={() => setModal(null)} />
+      <EnquiryModal modal={modal} onClose={() => setModal(null)} />
       {toast && (
         <div className="toast" role="status">
           {toast}
