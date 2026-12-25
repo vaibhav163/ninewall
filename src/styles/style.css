@@ -1286,3 +1286,159 @@ a { color: var(--green-bright); }
   .brand-text b { font-size: 1rem; }
   .brand-text small { font-size: .58rem; }
 }
+
+/* ============================================================
+   2026-12-25 mid zoom-out pass (user: "zyada hogaya h beech ka karo")
+   Scale-only layer: midway between original scale and the zoom-out preview.
+   No content, slug, form, popup or chatbot changes.
+   ============================================================ */
+@media (min-width: 861px) {
+  body  { font-size: .975rem; }
+  .site-header  { padding: 7px 26px; }
+  .brand-mark  { height: 43px; }
+  .brand-divider  { height: 39px; }
+  .brand-text b  { font-size: 1.365rem; }
+  .brand-text small  { font-size: .65rem; }
+  .main-nav  { gap: 31px; }
+  .nav-link  { font-size: 1.015rem; }
+  .nav-toggle  { width: 42px; height: 42px; font-size: 1.425rem; }
+  .header-contact  { padding: 12px 23px; font-size: .99rem; }
+  .btn  { padding: 10px 19px; font-size: .975rem; }
+
+  .nw-hero-inner  { max-width: 1020px; padding: 54px 20px 7px; }
+  .nw-hero h1  { font-size: clamp(1.95rem, 4.8vw, 3.925rem); }
+  .nw-hero-sub  { font-size: clamp(1.025rem, 2.05vw, 1.435rem); margin: 18px 0 30px; }
+  .nw-tabs, .nw-search  { max-width: 970px; }
+  .nw-tab  { font-size: clamp(.91rem, 1.65vw, 1.21rem); padding: 16px 10px; gap: 11px; }
+  .nw-tab-icon  { width: 43px; height: 43px; }
+  .nw-tab:not(.active) .nw-tab-icon  { width: 32px; height: 32px; }
+  .nw-tab-icon svg  { width: 24px; height: 24px; }
+  .nw-search  { margin-top: 23px; padding: 9px; border-radius: 16px; }
+  .nw-search input  { font-size: 1.085rem; padding: 11px 17px; }
+  .nw-search .btn  { padding: 12px 31px; font-size: 1.06rem; }
+  .nw-hero-note  { margin-top: 14px; font-size: .96rem; }
+
+  .nw-section  { max-width: 1220px; padding: 63px 24px 23px; }
+  .nw-sec-head  { margin-bottom: 30px; }
+  .nw-eyebrow  { font-size: .88rem; margin-bottom: 10px; }
+  .nw-sec-head h2  { font-size: clamp(1.625rem, 3.3vw, 2.675rem); }
+  .nw-pills  { gap: 14px; margin-bottom: 33px; }
+  .nw-pill  { padding: 12px 30px; font-size: 1.04rem; }
+  .nw-carousel, .nw-blogs  { gap: 20px; }
+  .nw-carousel  { grid-auto-columns: calc((100% - 40px) / 3); }
+  .nw-arrow  { width: 49px; height: 49px; font-size: 1.6rem; }
+  .nw-view-all  { padding: 14px 40px; font-size: 1.115rem; }
+
+  .cards  { gap: 20px; }
+  .pcard  { border-radius: 18px; }
+  .pcard-img img  { height: 222px; }
+  .pcard-featured  { top: 14px; left: 14px; padding: 6px 14px; font-size: .915rem; }
+  .pcard-img .status-pill  { top: 14px; right: 14px; }
+  .pcard-body  { padding: 20px 22px 22px; }
+  .pcard-body h3  { font-size: 1.33rem; }
+  .pcard-loc, .pcard-config  { font-size: .97rem; }
+  .pcard-price  { font-size: 1.25rem; padding-top: 12px; }
+  .pcard-actions  { gap: 12px; padding-top: 14px; }
+  .pcard-actions .btn  { padding: 12px 10px; font-size: .99rem; }
+  .ecard-img img  { height: 186px; }
+
+  .nw-locations  { gap: 16px; }
+  .nw-loc-card img  { height: 351px; }
+  .nw-loc-label  { padding: 58px 18px 20px; }
+  .nw-loc-label b  { font-size: 1.365rem; }
+
+  .nw-services  { gap: 24px; }
+  .nw-steps  { gap: 18px; }
+  .nw-circle  { width: 155px; height: 155px; }
+  .nw-circle svg  { width: 70px; height: 70px; }
+  .nw-service h3, .nw-step h3  { font-size: 1.25rem; margin: 20px 0 8px; }
+  .nw-service p  { font-size: 1.005rem; }
+  .nw-step-num  { width: 36px; height: 36px; font-size: 1rem; }
+
+  .nw-callback  { margin-top: 63px; }
+  .nw-callback-inner  { max-width: 1220px; padding: 57px 24px; gap: 51px; grid-template-columns: minmax(0, 600px) 1fr; }
+  .callback-card  { padding: 33px 35px; border-radius: 22px; }
+  .callback-card h3  { font-size: 2rem; }
+  .callback-chat svg  { width: 48px; height: 48px; }
+  .callback-sub  { font-size: 1.115rem; margin: 7px 0 22px; }
+  .callback-grid  { gap: 14px; }
+  .fld input, .fld select, .fld textarea  { padding: 14px 15px; font-size: .995rem; }
+  .submit-btn  { padding: 16px; font-size: 1.1rem; }
+  .nw-callback-side h2  { font-size: clamp(1.9rem, 3.7vw, 3.15rem); }
+  .nw-callback-side > p  { font-size: 1.115rem; }
+  .nw-callback-feats  { gap: 38px; margin-top: 32px; }
+  .nw-callback-feats svg  { width: 59px; height: 59px; }
+
+  .nw-stats  { padding: 48px 24px; }
+  .nw-stat-icon svg  { width: 52px; height: 52px; }
+  .nw-stat b  { font-size: 2.75rem; }
+  .nw-stat span:last-child  { font-size: .915rem; }
+
+  .nw-blog-card img  { height: 186px; }
+  .nw-blog-body  { padding: 18px 20px 22px; }
+  .nw-blog-body h3  { font-size: 1.3rem; }
+  .nw-blog-body .btn  { padding: 10px 20px; }
+
+  .faq-list details, .landing-faq  { padding: 16px 20px; }
+  .faq-list summary  { font-size: 1.025rem; }
+
+  .section  { max-width: 1220px; padding: 41px 24px 59px; }
+  .lead  { font-size: 1.08rem; }
+  .listing-layout  { grid-template-columns: 266px 1fr; gap: 26px; }
+  .listing-side  { padding: 20px; top: 90px; }
+  .filterrow input, .filterrow select, .sortsel select  { padding: 11px 13px; font-size: .975rem; }
+
+  .proj-hero > img, .proj-hero .gallery-main img  { height: 481px; }
+  .proj-hero-text  { padding: 81px 24px 31px; }
+  .proj-hero-text h1  { font-size: clamp(1.8rem, 3.7vw, 2.95rem); }
+  .titlebar  { padding: 22px; gap: 16px; }
+  .titlebar-price span  { font-size: 1.365rem; }
+  .proj-grid  { grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; }
+  .proj-main h2  { margin-top: 36px; }
+  .gallery img  { height: 204px; }
+  .sticky-form  { padding: 24px; top: 90px; }
+  .blog-hero  { height: 316px; }
+  .two-col  { grid-template-columns: 1fr 416px; gap: 33px; }
+
+  .footer-grid  { max-width: 1220px; padding: 52px 24px 9px; gap: 33px; }
+  .site-footer nav b, .footer-touch b  { font-size: 1.275rem; margin-bottom: 16px; }
+  .site-footer ul  { gap: 12px; }
+  .site-footer ul a, .footer-link-btn  { font-size: 1.02rem; }
+  .footer-brand p  { font-size: 1.02rem; }
+  .footer-more, .footer-bottom  { max-width: 1220px; }
+  .footer-callback  { padding: 14px 17px; font-size: 1.04rem; }
+
+  .popup-photo img  { height: 196px; }
+  .popup-body  { padding: 24px 26px 28px; }
+  .chatbtn  { padding: 12px 20px; }
+  .wa-float  { width: 55px; height: 55px; }
+}
+
+/* Mobile: gentler scale-down, text stays comfortable */
+@media (max-width: 860px) {
+  .nw-hero-inner  { padding: 39px 16px 4px; }
+  .nw-hero h1  { font-size: clamp(2rem, 5.8vw, 2.42rem); }
+  .nw-hero-sub  { font-size: 1.02rem; margin: 17px 0 29px; }
+  .nw-tab  { padding: 13px 8px; font-size: .95rem; }
+  .nw-search input  { font-size: 1.075rem; padding: 11px 16px; }
+  .nw-search .btn  { padding: 12px; font-size: 1.06rem; }
+  .nw-section  { padding: 49px 16px 17px; }
+  .nw-sec-head  { margin-bottom: 29px; }
+  .nw-sec-head h2  { font-size: 1.62rem; }
+  .nw-pill  { padding: 12px 28px; font-size: .97rem; }
+  .pcard-img img  { height: 226px; }
+  .pcard-body  { padding: 18px; }
+  .pcard-body h3  { font-size: 1.33rem; }
+  .nw-loc-card img  { height: 281px; }
+  .nw-loc-label b  { font-size: 1.335rem; }
+  .nw-circle  { width: 133px; height: 133px; }
+  .nw-circle svg  { width: 60px; height: 60px; }
+  .nw-callback  { margin-top: 59px; }
+  .nw-callback-inner  { padding: 42px 16px; gap: 45px; }
+  .callback-card h3  { font-size: 1.925rem; }
+  .nw-stats  { padding: 41px 16px; }
+  .nw-stat b  { font-size: 2.275rem; }
+  .proj-hero > img  { height: 355px; }
+  .gallery img  { height: 194px; }
+  .section  { padding: 32px 16px 46px; }
+}
