@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { SITE, DISCLAIMER } from "../config.js";
 import { PROJECTS } from "../data/projects.js";
 import { CITIES } from "../data/catalog.js";
+import { LANDING_PAGES } from "../data/landing.js";
 import EnquiryForm from "./EnquiryForm.jsx";
 import LeadPopup from "./LeadPopup.jsx";
 import ChatBot from "./ChatBot.jsx";
@@ -32,7 +33,7 @@ function EnquiryModal({ project, onClose }) {
   );
 }
 
-export default function Layout({ children, popupProject = null }) {
+export default function Layout({ children, popupProject = null, popupProjects = null }) {
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -221,6 +222,16 @@ export default function Layout({ children, popupProject = null }) {
                 ))}
             </ul>
           </nav>
+          <nav aria-label="Popular searches">
+            <b>Popular Searches</b>
+            <ul>
+              {LANDING_PAGES.map((l) => (
+                <li key={l.slug}>
+                  <Link to={l.path}>{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <nav aria-label="Contact us">
             <b>Contact Us</b>
             <ul>
@@ -281,7 +292,7 @@ export default function Layout({ children, popupProject = null }) {
           <path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.2L2 22l4.9-1.6A10 10 0 1 0 12.04 2Zm5.8 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.2-3.9-.8-3.3-1.3-5.4-4.7-5.6-4.9-.1-.2-1.3-1.8-1.3-3.4 0-1.6.8-2.4 1.1-2.7.3-.3.7-.4.9-.4h.7c.2 0 .5 0 .8.6l1 2.3c.1.2.1.4 0 .6l-.5.7-.5.6c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.7.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z" />
         </svg>
       </a>
-      <LeadPopup project={popupProject} />
+      <LeadPopup project={popupProject} projects={popupProjects} />
       <ChatBot />
       <EnquiryModal project={modal} onClose={() => setModal(null)} />
       {toast && (

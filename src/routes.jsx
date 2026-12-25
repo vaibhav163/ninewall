@@ -22,6 +22,8 @@ import {
   NotFoundPage,
 } from "./pages/SimplePages.jsx";
 import { breadcrumbLd, faqLd } from "./lib/head.js";
+import { LANDING_PAGES, landingByPath, landingMatches, landingFaqs } from "./data/landing.js";
+import LandingPage from "./pages/LandingPage.jsx";
 
 const bySlug = Object.fromEntries(PROJECTS.map((p) => [p.slug, p]));
 const cityBySlug = Object.fromEntries(CITIES.map((c) => [c.slug, c]));
@@ -155,6 +157,44 @@ export function getRoute(path) {
       ),
     };
   }
+  if (landingByPath[path]) {
+    const page = landingByPath[path];
+    const list = landingMatches(page);
+    return {
+      path,
+      file: `${page.slug}/index.html`,
+      head: {
+        title: page.title,
+        desc: page.desc,
+        path,
+        lds: [
+          breadcrumbLd([
+            ["Home", "/"],
+            ["Projects", "/projects"],
+            [page.label, path],
+          ]),
+          {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: page.h1,
+            numberOfItems: list.length,
+            itemListElement: list.map((proj, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: proj.name,
+              url: `${DOMAIN}/projects/${proj.slug}`,
+            })),
+          },
+          faqLd(landingFaqs(page, list.length)),
+        ].filter(Boolean),
+      },
+      element: (
+        <Layout popupProjects={list}>
+          <LandingPage page={page} />
+        </Layout>
+      ),
+    };
+  }
   const simple = {
     "/builders": {
       file: "builders/index.html",
@@ -282,6 +322,7 @@ export function allRoutes() {
     "/projects",
     ...PROJECTS.map((p) => `/projects/${p.slug}`),
     ...CITIES.map((c) => `/areas/${c.slug}`),
+    ...LANDING_PAGES.map((l) => l.path),
     "/builders",
     "/news",
     "/blogs",
@@ -313,6 +354,17 @@ export default function AppRoutes() {
       ))}
       {CITIES.map((c) => (
         <Route key={c.slug} path={`/areas/${c.slug}`} element={<Layout><CityPage city={c} /></Layout>} />
+      ))}
+      {LANDING_PAGES.map((l) => (
+        <Route
+          key={l.slug}
+          path={l.path}
+          element={
+            <Layout popupProjects={landingMatches(l)}>
+              <LandingPage page={l} />
+            </Layout>
+          }
+        />
       ))}
       <Route path="/builders" element={<Layout><BuildersPage /></Layout>} />
       <Route path="/news" element={<Layout><NewsPage /></Layout>} />

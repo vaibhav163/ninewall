@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { PROJECTS } from "../data/projects.js";
+import { LANDING_PAGES } from "../data/landing.js";
 import { SITE } from "../config.js";
 import { sendLead } from "../lib/lead.js";
 
-// Simple lead popup (replaces popup v2, 2026-12-01): plain white card, no
-// photo header. Scope: homepage + project pages ONLY. Appears ~5s after the
+// Simple lead popup (replaces popup v2, 2026-12-01): plain white card.
+// Scope: homepage + project pages + SEO landing pages (2026-12-25, where
+// it shows a minimalist photo header and the project dropdown is limited
+// to that page's matching projects). Appears ~5s after the
 // page opens, once per session (flag set only when it actually displays),
 // never after any lead was already submitted this session ("nw_lead_done",
 // shared with the chatbot and the enquiry forms), and not while the Enquire
@@ -13,11 +16,15 @@ import { sendLead } from "../lib/lead.js";
 const CONSENT_TEXT =
   "I agree to be contacted by Ninewall Realty over call, SMS, email and WhatsApp, overriding DNC/NDNC registration.";
 
-export default function LeadPopup({ project = null }) {
+export default function LeadPopup({ project = null, projects = null }) {
   const { pathname } = useLocation();
-  const inScope = pathname === "/" || /^\/projects\/[a-z0-9-]+\/?$/.test(pathname);
+  const isLanding = LANDING_PAGES.some((l) => l.path === pathname.replace(/\/$/, ""));
+  const inScope = pathname === "/" || isLanding || /^\/projects\/[a-z0-9-]+\/?$/.test(pathname);
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", phone: "", message: "", project: "", consent: true });
+  const options = projects && projects.length ? projects : PROJECTS;
+  const selected = options.find((p) => p.name === f.project) || project;
+  const photo = isLanding ? (selected && !selected.imageRepresentative ? selected.image : SITE.images.homeHero) : null;
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [waFallback, setWaFallback] = useState("");
@@ -109,7 +116,12 @@ export default function LeadPopup({ project = null }) {
         <button className="simplepop-close" aria-label="Close" onClick={() => setOpen(false)}>
           ×
         </button>
-        <h3>{project ? project.name : "Enquire Now"}</h3>
+        {photo && (
+          <div className="simplepop-photo">
+            <img src={photo} alt="" loading="lazy" />
+          </div>
+        )}
+        <h3>{f.project || (project ? project.name : "Enquire Now")}</h3>
         <p className="simplepop-tag">Share your details — our team will call you back.</p>
         {done ? (
           <div className="form-done" role="status">
@@ -121,7 +133,7 @@ export default function LeadPopup({ project = null }) {
               <span>Project / Interest</span>
               <select value={f.project} onChange={set("project")}>
                 <option value="">General Enquiry</option>
-                {PROJECTS.map((p) => (
+                {options.map((p) => (
                   <option key={p.slug} value={p.name}>
                     {p.name} — {p.cityName}
                   </option>
